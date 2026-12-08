@@ -10,9 +10,9 @@ from app.core.config import settings
 logger = logging.getLogger("dreamteam.mailer")
 
 _RESET_SUBJECT = {
-    "en": "DreamTeam — password reset",
-    "ru": "DreamTeam — сброс пароля",
-    "kk": "DreamTeam — құпиясөзді қалпына келтіру",
+    "en": "DreamTeam: password reset",
+    "ru": "DreamTeam: сброс пароля",
+    "kk": "DreamTeam: құпиясөзді қалпына келтіру",
 }
 _RESET_BODY = {
     "en": "Hello!\n\nOpen this link to choose a new password (valid for one hour):\n{url}\n\n"

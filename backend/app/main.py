@@ -51,17 +51,18 @@ from app.core.middleware import (
     UnhandledErrorMiddleware,
 )
 from app.services import jobs, storage
+from app.services import push as push_service
 
 DESCRIPTION = """
 Backend of **DreamTeam**, a collaborative project-management platform for student teams.
 
-* **Auth** — send `Authorization: Bearer <access_token>`. Get tokens from `POST /auth/login`
+* **Auth**: send `Authorization: Bearer <access_token>`. Get tokens from `POST /auth/login`
   (or `POST /auth/demo` for a sandbox) and renew them with `POST /auth/refresh`.
-* **Errors** — every error is `{"error": {"code", "message", "fields"?}}`; `code` is stable and
+* **Errors**: every error is `{"error": {"code", "message", "fields"?}}`; `code` is stable and
   machine-readable.
-* **Access** — a resource you may not see answers `404`; `403` means you can see it but may not
+* **Access**: a resource you may not see answers `404`; `403` means you can see it but may not
   perform the action.
-* **Live updates** — WebSocket at `/api/v1/ws?token=<access_token>`.
+* **Live updates**: WebSocket at `/api/v1/ws?token=<access_token>`.
 """
 
 TAGS = [
@@ -107,6 +108,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         yield
     finally:
         await jobs.stop_background_jobs(background)
+        await push_service.drain()  # let web pushes that are already on their way finish
         await engine.dispose()
 
 
@@ -131,7 +133,7 @@ def create_app() -> FastAPI:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origin_list,
-        allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["Authorization", "Content-Type", "Accept", "Accept-Language"],
         expose_headers=["Content-Disposition", "Retry-After"],
         max_age=600,

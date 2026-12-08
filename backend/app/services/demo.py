@@ -10,7 +10,14 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.demo.content import ME, PROJECTS, SAMPLE_EMAIL_DOMAIN, SAMPLE_TEAMMATES, TEXTS
+from app.demo.content import (
+    ME,
+    PROJECTS,
+    SAMPLE_EMAIL_DOMAIN,
+    SAMPLE_TEAMMATES,
+    TEXTS,
+    ProjectBlueprint,
+)
 from app.models import (
     Message,
     Project,
@@ -24,9 +31,10 @@ from app.models import (
 )
 from app.models.base import utcnow
 from app.models.enums import MemberRole, Role, TaskStatus
-from app.services import storage
+from app.services import showcase, storage
 from app.services.notifications import notify, task_data
 from app.services.outbox import commit, get_outbox
+from app.services.showcase import CommentSpec, MeetingSpec, NoteSpec, PollSpec, ShowcaseSpec
 
 logger = logging.getLogger("dreamteam.demo")
 
@@ -53,6 +61,63 @@ async def ensure_sample_teammates(db: AsyncSession) -> dict[str, User]:
         teammates[teammate.key] = user
     await db.flush()
     return teammates
+
+
+def _showcase_spec(blueprint: ProjectBlueprint, texts: dict, guest: User) -> ShowcaseSpec:
+    """The v2 sample content of one sandbox project in the sandbox's language."""
+    mention_me = f"@{guest.username}"
+    return ShowcaseSpec(
+        labels=tuple((key, texts["labels"][key], color) for key, color in blueprint.labels),
+        task_labels=blueprint.task_labels,
+        subtasks=tuple(
+            (task, tuple(zip(texts["subtasks"][task], done, strict=True)))
+            for task, done in blueprint.subtasks
+        ),
+        comments=tuple(
+            CommentSpec(
+                task=comment.task,
+                author=comment.author,
+                hours_ago=comment.hours_ago,
+                body=texts["comments"][comment.key].replace("{me}", mention_me),
+                mentions=comment.mentions,
+            )
+            for comment in blueprint.comments
+        ),
+        reactions=blueprint.reactions,
+        replies=blueprint.replies,
+        pinned_message=(blueprint.pinned_message, ME) if blueprint.pinned_message else None,
+        polls=tuple(
+            PollSpec(
+                sender=poll.sender,
+                hours_ago=poll.hours_ago,
+                question=texts["polls"][poll.key][0],
+                options=tuple(texts["polls"][poll.key][1]),
+                votes=poll.votes,
+            )
+            for poll in blueprint.polls
+        ),
+        meetings=tuple(
+            MeetingSpec(
+                creator=meeting.creator,
+                title=texts["meetings"][meeting.key],
+                duration_minutes=meeting.duration_minutes,
+                slots=meeting.slots,
+                answers=meeting.answers,
+                chosen_slot=meeting.chosen_slot,
+            )
+            for meeting in blueprint.meetings
+        ),
+        notes=tuple(
+            NoteSpec(
+                author=note.author,
+                days_ago=note.days_ago,
+                title=texts["notes"][note.key][0],
+                content=texts["notes"][note.key][1],
+                pinned=note.pinned,
+            )
+            for note in blueprint.notes
+        ),
+    )
 
 
 async def create_sandbox(db: AsyncSession, language: str) -> User:
@@ -122,6 +187,8 @@ async def create_sandbox(db: AsyncSession, language: str) -> User:
             db.add(ProjectMember(project_id=project.id, user_id=people[key].id, joined_at=started))
 
         positions: dict[str, int] = {}
+        tasks_by_key: dict[str, Task] = {}
+        messages_by_key: dict[str, Message] = {}
         for spec in blueprint.tasks:
             title, task_description = texts["tasks"][spec.key]
             done = spec.status == TaskStatus.DONE
@@ -142,18 +209,20 @@ async def create_sandbox(db: AsyncSession, language: str) -> User:
             )
             positions[spec.status] = task.position + 1
             db.add(task)
+            tasks_by_key[spec.key] = task
             if first_assigned_task is None and assignee is guest and not done:
                 first_assigned_task = (task, project, people["aigerim"])
 
         for spec in blueprint.messages:
-            db.add(
-                Message(
-                    project_id=project.id,
-                    sender_id=people[spec.sender].id,
-                    body=texts["messages"][spec.key],
-                    created_at=now - timedelta(hours=spec.hours_ago),
-                )
+            message = Message(
+                id=uuid.uuid4(),
+                project_id=project.id,
+                sender_id=people[spec.sender].id,
+                body=texts["messages"][spec.key],
+                created_at=now - timedelta(hours=spec.hours_ago),
             )
+            db.add(message)
+            messages_by_key[spec.key] = message
 
         if blueprint.file_key:
             filename, content = texts["files"][blueprint.file_key]
@@ -169,6 +238,21 @@ async def create_sandbox(db: AsyncSession, language: str) -> User:
                     created_at=now - timedelta(hours=52),
                 )
             )
+
+        await db.flush()
+        members = [people[t.key] for t in SAMPLE_TEAMMATES] if blueprint.via_team else []
+        members += [people[key] for key in blueprint.direct_members]
+        await showcase.welcome_message(db, project, guest)
+        await showcase.add_history(db, project, owner=guest, members=members, now=now)
+        await showcase.apply_showcase(
+            db,
+            project,
+            _showcase_spec(blueprint, texts, guest),
+            people=people,
+            tasks=tasks_by_key,
+            messages=messages_by_key,
+            now=now,
+        )
 
     await db.flush()
     if first_assigned_task:

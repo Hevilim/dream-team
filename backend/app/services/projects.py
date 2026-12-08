@@ -177,6 +177,7 @@ async def to_project_outs(
             updated_at=project.updated_at,
             unread_messages=unread.get(project.id, 0),
             is_starred=project.id in starred,
+            template_key=project.template_key,
         )
         for project in projects
     ]

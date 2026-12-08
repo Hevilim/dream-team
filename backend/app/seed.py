@@ -6,9 +6,13 @@ Creates (or updates) what the platform needs to be shown:
 * the sample teammates shared by all demo sandboxes
 * showcase accounts with two teams and three realistic student projects (tasks in every state,
   some overdue, chat history, files), dated relative to today so dashboards always look alive
+* the v2 showcase content of those projects: labels, checklists, comments with mentions,
+  reactions, a pinned message, a poll, meeting polls, notes and a dated activity history
 
 Running it again changes nothing that already exists; passwords of the seeded accounts are
-re-synchronised with the environment.
+re-synchronised with the environment. A database seeded by v1 is upgraded in place: the v2
+content is added to the existing projects and texts that broke the "no long dashes" rule are
+repaired.
 """
 
 import asyncio
@@ -17,17 +21,20 @@ import uuid
 from dataclasses import dataclass, field
 from datetime import timedelta
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.database import SessionLocal, engine
 from app.core.security import hash_password, verify_password
+from app.core.text import DASHES, has_dashes
 from app.models import (
+    Announcement,
     Message,
     Project,
     ProjectFile,
     ProjectMember,
+    ProjectStar,
     ProjectTeam,
     Task,
     Team,
@@ -36,10 +43,12 @@ from app.models import (
     User,
 )
 from app.models.base import utcnow
-from app.models.enums import MemberRole, Role, TaskStatus
-from app.services import activity, demo, storage
+from app.models.enums import MemberRole, MessageKind, Role, TaskStatus
+from app.services import access, activity, demo, showcase, storage
+from app.services.bot import ensure_bot_user
 from app.services.notifications import notify, task_data
 from app.services.outbox import commit
+from app.services.showcase import CommentSpec, MeetingSpec, NoteSpec, PollSpec, ShowcaseSpec
 
 logger = logging.getLogger("dreamteam.seed")
 
@@ -98,11 +107,14 @@ class SeedProject:
     tasks: tuple[SeedTask, ...]
     messages: tuple[tuple[str, float, str], ...]  # (username, hours ago, text)
     files: tuple[tuple[str, str, str], ...] = field(default=())  # (uploader, filename, content)
+    # v2 content; tasks are referred to by title, messages by "m<index>" in ``messages``
+    extras: ShowcaseSpec = field(default_factory=ShowcaseSpec)
+    starred_by: tuple[str, ...] = ()
 
 
 TEAMS = {
     "DreamTeam": (
-        "The team behind the DreamTeam platform — BIS final exam project.",
+        "The team behind the DreamTeam platform, our BIS final exam project.",
         "aliya",
         ("daniyar", "timur", "kamila"),
     ),
@@ -112,7 +124,7 @@ TEAMS = {
         ("aliya", "ruslan", "emma"),
     ),
 }
-# (team, inviter, invitee) — left pending so the invitation screens have content.
+# (team, inviter, invitee): left pending so the invitation screens have content.
 PENDING_INVITATIONS = (
     ("DreamTeam", "aliya", "emma"),
     ("Marketing study group", "daniyar", "timur"),
@@ -120,9 +132,352 @@ PENDING_INVITATIONS = (
 
 DONE, DOING, TODO = TaskStatus.DONE.value, TaskStatus.IN_PROGRESS.value, TaskStatus.NOT_DONE.value
 
+MAIN_PROJECT = "BIS final exam: DreamTeam platform"
+EM_DASH, EN_DASH = DASHES
+# Names and texts written by the v1 seed that are rewritten on an already seeded database.
+RENAMED_PROJECTS = {f"BIS final exam {EM_DASH} DreamTeam platform": MAIN_PROJECT}
+REPAIRED_TEAM_DESCRIPTIONS = {
+    f"The team behind the DreamTeam platform {EM_DASH} BIS final exam project.": (
+        "The team behind the DreamTeam platform, our BIS final exam project."
+    ),
+}
+
+T_AI = "AI planner and project assistant"
+T_ADMIN = "Admin panel and activity log"
+T_LOAD = "Load test with 100 concurrent users"
+T_REMARKS = "Fix the remarks from the supervisor"
+T_SLIDES = "Prepare the presentation slides"
+T_REHEARSE = "Rehearse the live demo"
+T_SURVEY = "Survey of 50 respondents"
+T_COMPETITORS = "Competitor analysis of three operators"
+T_REPORT = "Write the project report"
+T_DEFENCE = "Prepare for the oral defence"
+
+MAIN_EXTRAS = ShowcaseSpec(
+    labels=(
+        ("backend", "Backend", "#6366f1"),
+        ("frontend", "Frontend", "#ec4899"),
+        ("infra", "Infrastructure", "#0ea5e9"),
+        ("docs", "Documentation", "#10b981"),
+        ("demo", "Demo day", "#f59e0b"),
+    ),
+    task_labels=(
+        ("Collect and agree on requirements (FR/NFR)", ("docs",)),
+        ("Design the database schema", ("backend",)),
+        ("Write the API contract", ("backend", "docs")),
+        ("Set up the server, domain and HTTPS", ("infra",)),
+        ("Authentication: registration, login, sessions", ("backend",)),
+        ("Kanban board with drag and drop", ("frontend",)),
+        ("Project dashboard and progress charts", ("frontend",)),
+        (T_AI, ("backend", "demo")),
+        ("Translate the interface into Russian and Kazakh", ("frontend",)),
+        (T_ADMIN, ("frontend", "backend")),
+        (T_LOAD, ("infra",)),
+        (T_REMARKS, ("backend",)),
+        ("Write the user guide", ("docs",)),
+        (T_SLIDES, ("demo", "docs")),
+        (T_REHEARSE, ("demo",)),
+    ),
+    subtasks=(
+        (
+            T_AI,
+            (
+                ("Plan from a brief", True),
+                ("Streaming assistant", True),
+                ("Health report", True),
+                ("Assistant proposes changes for confirmation", False),
+            ),
+        ),
+        (
+            T_LOAD,
+            (
+                ("Write the load script", True),
+                ("Run it against the server", False),
+                ("Put the numbers into the report", False),
+            ),
+        ),
+        (
+            T_SLIDES,
+            (
+                ("Slide structure", True),
+                ("Architecture diagram", False),
+                ("Screenshots of the main screens", False),
+                ("Results and conclusions", False),
+            ),
+        ),
+        (
+            T_REHEARSE,
+            (
+                ("Write the demo script", False),
+                ("Prepare the backup video", False),
+                ("Time the full run", False),
+            ),
+        ),
+    ),
+    comments=(
+        CommentSpec(
+            T_LOAD,
+            "daniyar",
+            27,
+            "@timur I can free the server tonight after 22:00 if that helps.",
+            mentions=("timur",),
+        ),
+        CommentSpec(T_LOAD, "timur", 25, "Deal. I will run it at 22:30 and post the numbers here."),
+        CommentSpec(
+            T_REMARKS,
+            "aliya",
+            20,
+            "@daniyar the supervisor also asked us to show the activity log export "
+            "during the demo.",
+            mentions=("daniyar",),
+        ),
+        CommentSpec(
+            T_ADMIN,
+            "kamila",
+            10,
+            "User table and filters are ready, the statistics charts are next.",
+        ),
+        CommentSpec(
+            T_SLIDES,
+            "kamila",
+            4,
+            "@aliya I can draw the architecture diagram, just send me the list of components.",
+            mentions=("aliya",),
+        ),
+    ),
+    reactions=(
+        ("m1", "🎉", ("aliya", "daniyar")),
+        ("m2", "👍", ("aliya", "timur", "kamila")),
+        ("m3", "🔥", ("daniyar",)),
+        ("m8", "👀", ("kamila", "timur")),
+    ),
+    replies=(("m4", "m3"), ("m9", "m8")),
+    pinned_message=("m0", "aliya"),
+    polls=(
+        PollSpec(
+            "aliya",
+            22,
+            "When do we rehearse the live demo?",
+            ("Friday at 18:00", "Saturday at 11:00", "Sunday at 16:00"),
+            votes=((0, ("timur",)), (1, ("aliya", "daniyar", "kamila"))),
+        ),
+    ),
+    meetings=(
+        MeetingSpec(
+            "aliya",
+            "Consultation with the supervisor",
+            30,
+            slots=((2, 5), (2, 9), (3, 6)),
+            answers=(
+                ("aliya", ("yes", "yes", "maybe")),
+                ("daniyar", ("no", "yes", "yes")),
+                ("timur", ("maybe", "yes", "no")),
+                ("kamila", ("yes", "yes", "yes")),
+            ),
+            chosen_slot=1,
+            created_hours_ago=50,
+        ),
+        MeetingSpec(
+            "aliya",
+            "Demo rehearsal",
+            60,
+            slots=((4, 13), (5, 6), (6, 11)),
+            answers=(
+                ("aliya", ("yes", "yes", "maybe")),
+                ("daniyar", ("yes", "no", "yes")),
+                ("kamila", ("maybe", "yes", "yes")),
+            ),
+            created_hours_ago=21,
+        ),
+    ),
+    notes=(
+        NoteSpec(
+            "aliya",
+            3,
+            "Demo script",
+            "## Before we start\n"
+            "- Two laptops, both logged in with different accounts\n"
+            "- The health page open in a tab\n\n"
+            "## Run of show (10 minutes)\n"
+            "1. Problem and idea, one slide\n"
+            "2. Create a project from a template\n"
+            "3. Board: drag a task, show the live update on the second laptop\n"
+            "4. Dashboard and contribution charts\n"
+            "5. AI assistant: ask what is at risk, let it propose tasks, confirm them\n"
+            "6. Chat with a poll and a meeting time finder\n"
+            "7. Admin panel and the activity log\n\n"
+            "## If something breaks\n"
+            "Switch to the backup video and keep talking.\n",
+            pinned=True,
+        ),
+        NoteSpec(
+            "daniyar",
+            16,
+            "Architecture decisions",
+            "## Stack\n"
+            "- Backend: FastAPI, PostgreSQL, SQLAlchemy\n"
+            "- Frontend: React and TypeScript\n"
+            "- Live updates over WebSocket\n\n"
+            "## Why these choices\n"
+            "- One API contract that both sides build against\n"
+            "- All progress numbers are computed in SQL, so the dashboard stays fast\n"
+            "- Chat messages and notes are encrypted in the database\n"
+            "- The AI never changes data on its own: it proposes, a person confirms\n",
+        ),
+        NoteSpec(
+            "aliya",
+            1,
+            "Meeting notes: supervisor consultation",
+            "**Present:** Aliya, Daniyar, Kamila\n\n"
+            "## Remarks\n"
+            "- Error messages should say what to do next\n"
+            "- Show the password reset flow during the demo\n"
+            "- Add an export of the activity log\n\n"
+            "## Agreed\n"
+            "- Daniyar fixes the three remarks after the AI part\n"
+            "- Kamila takes the user guide\n"
+            "- Next consultation after the rehearsal\n",
+        ),
+    ),
+)
+
+MARKETING_EXTRAS = ShowcaseSpec(
+    labels=(
+        ("fieldwork", "Fieldwork", "#f59e0b"),
+        ("analysis", "Analysis", "#6366f1"),
+        ("writing", "Writing", "#10b981"),
+    ),
+    task_labels=(
+        ("Literature review: 10 sources", ("writing",)),
+        (T_SURVEY, ("fieldwork",)),
+        (T_COMPETITORS, ("analysis",)),
+        ("Interview a marketing manager", ("fieldwork",)),
+        ("Analyse the survey data in Excel", ("analysis",)),
+        ("Write chapter 2: analysis", ("writing",)),
+        ("Recommendations and conclusion", ("writing",)),
+        ("Format the paper to the university standard", ("writing",)),
+    ),
+    subtasks=(
+        (
+            T_SURVEY,
+            (
+                ("Create the form", True),
+                ("Share the link in the faculty chats", True),
+                ("Reach 50 complete answers", False),
+            ),
+        ),
+        (
+            T_COMPETITORS,
+            (("Tariffs", True), ("Coverage", True), ("Student offers", False)),
+        ),
+    ),
+    comments=(
+        CommentSpec(
+            T_SURVEY,
+            "emma",
+            28,
+            "@ruslan I shared the link in the exchange students chat, eight more answers came in.",
+            mentions=("ruslan",),
+        ),
+        CommentSpec(
+            T_COMPETITORS,
+            "daniyar",
+            7,
+            "@aliya no rush, but I need the table by Friday to start chapter 2.",
+            mentions=("aliya",),
+        ),
+    ),
+    reactions=(("m1", "👍", ("daniyar", "aliya")), ("m2", "🙏", ("emma",))),
+    replies=(("m4", "m3"),),
+    pinned_message=("m0", "daniyar"),
+    meetings=(
+        MeetingSpec(
+            "daniyar",
+            "Chapter 2 planning",
+            45,
+            slots=((3, 12), (4, 7), (4, 12)),
+            answers=(
+                ("daniyar", ("yes", "maybe", "yes")),
+                ("emma", ("yes", "yes", "no")),
+                ("ruslan", ("no", "yes", "yes")),
+            ),
+        ),
+    ),
+    notes=(
+        NoteSpec(
+            "ruslan",
+            12,
+            "Survey design",
+            "## Target group\n"
+            "Students of our university, all years, at least 50 complete answers.\n\n"
+            "## Blocks of questions\n"
+            "1. Current operator and monthly spend\n"
+            "2. What matters when choosing\n"
+            "3. Switching in the last two years and the reasons\n\n"
+            "## Where we share the link\n"
+            "- Faculty chats\n"
+            "- Dormitory groups\n"
+            "- Exchange students chat\n",
+            pinned=True,
+        ),
+    ),
+)
+
+DATABASE_EXTRAS = ShowcaseSpec(
+    labels=(
+        ("design", "Design", "#0ea5e9"),
+        ("sql", "SQL", "#8b5cf6"),
+        ("report", "Report", "#10b981"),
+    ),
+    task_labels=(
+        ("ER diagram for the library system", ("design",)),
+        ("Normalise the schema to 3NF", ("design",)),
+        ("Create tables and constraints", ("sql",)),
+        ("Fill the tables with test data", ("sql",)),
+        ("Write 15 SQL queries", ("sql",)),
+        ("Indexes and query plans", ("sql",)),
+        ("Stored procedure and trigger", ("sql",)),
+        (T_REPORT, ("report",)),
+        (T_DEFENCE, ("report",)),
+    ),
+    subtasks=(
+        (
+            T_REPORT,
+            (
+                ("Data model and design decisions", True),
+                ("Queries with explanations", False),
+                ("Conclusions", False),
+            ),
+        ),
+    ),
+    comments=(
+        CommentSpec(
+            T_DEFENCE,
+            "ruslan",
+            11,
+            "@timur I wrote ten likely questions, could you review them before Friday?",
+            mentions=("timur",),
+        ),
+    ),
+    reactions=(("m0", "🔥", ("aliya", "kamila")), ("m2", "✅", ("timur",))),
+    notes=(
+        NoteSpec(
+            "ruslan",
+            1,
+            "Defence questions",
+            "1. Why is the schema in third normal form and where did we stop on purpose?\n"
+            "2. Which index made the slowest query faster and why?\n"
+            "3. What does the trigger on loans guarantee?\n"
+            "4. How would the model change for several library branches?\n",
+        ),
+    ),
+)
+
 PROJECTS = (
     SeedProject(
-        name="BIS final exam — DreamTeam platform",
+        name=MAIN_PROJECT,
+        extras=MAIN_EXTRAS,
+        starred_by=("aliya", "daniyar"),
         description="Collaborative project-management web platform for student teams: Kanban "
         "board, dashboards, chat, files, AI planner. Final exam project for Business "
         "Information Systems, with a live demo in front of the commission.",
@@ -276,9 +631,9 @@ PROJECTS = (
             (
                 "aliya",
                 "requirements-summary.md",
-                "# DreamTeam — requirements summary\n\n"
-                "- 37 functional requirements (FR-01 … FR-37)\n"
-                "- 32 non-functional requirements (NFR-01 … NFR-32)\n"
+                "# DreamTeam: requirements summary\n\n"
+                "- 37 functional requirements (FR-01 to FR-37)\n"
+                "- 32 non-functional requirements (NFR-01 to NFR-32)\n"
                 "- 36 user stories, 45 acceptance criteria\n\n"
                 "## Roles\nGuest, Team Member, Project Manager, Administrator\n\n"
                 "## Dashboard formulas\n"
@@ -299,6 +654,8 @@ PROJECTS = (
     ),
     SeedProject(
         name="Marketing research coursework",
+        extras=MARKETING_EXTRAS,
+        starred_by=("daniyar",),
         description="Group coursework for Marketing Research: how students of our university "
         "choose a mobile operator. Survey, interviews, analysis and recommendations.",
         color="#f59e0b",
@@ -373,6 +730,7 @@ PROJECTS = (
     ),
     SeedProject(
         name="Database course project",
+        extras=DATABASE_EXTRAS,
         description="Library management database for the Database Systems course: ER model, "
         "normalisation, SQL queries, indexes and a short report.",
         color="#10b981",
@@ -554,13 +912,13 @@ async def seed_teams(db: AsyncSession, users: dict[str, User]) -> dict[str, Team
 
 async def seed_project(
     db: AsyncSession, spec: SeedProject, users: dict[str, User], teams: dict[str, Team]
-) -> None:
+) -> Project:
     owner = users[spec.owner]
-    exists = await db.scalar(
-        select(Project.id).where(Project.name == spec.name, Project.owner_id == owner.id)
+    existing = await db.scalar(
+        select(Project).where(Project.name == spec.name, Project.owner_id == owner.id)
     )
-    if exists:
-        return
+    if existing:
+        return existing
     now = utcnow()
     today = now.date()
     started = now - timedelta(days=spec.started_days_ago)
@@ -618,12 +976,12 @@ async def seed_project(
         if assignee and assignee is not owner and not done:
             newly_assigned.append(task)
 
-    for username, hours_ago, text in spec.messages:
+    for username, hours_ago, body in spec.messages:
         db.add(
             Message(
                 project_id=project.id,
                 sender_id=users[username].id,
-                body=text,
+                body=body,
                 created_at=now - timedelta(hours=hours_ago),
             )
         )
@@ -653,13 +1011,183 @@ async def seed_project(
         entity_id=project.id,
     )
     logger.info("Created project '%s' with %d tasks", spec.name, len(spec.tasks))
+    return project
+
+
+async def repair_v1_texts(db: AsyncSession, users: dict[str, User]) -> None:
+    """Rewrite texts of an already seeded database that contain em or en dashes.
+
+    Covers what the v1 seed and the v1 demo sandbox wrote (project and team texts, task texts,
+    the seeded file) plus stored AI reports, and the copies of those names kept in notifications
+    and feed entries. Texts typed by real users are left alone.
+    """
+    for old, new in RENAMED_PROJECTS.items():
+        project = await db.scalar(select(Project).where(Project.name == old))
+        if project is not None:
+            project.name = new
+            logger.info("Renamed project '%s' to '%s'", old, new)
+            for table in ("notifications", "project_events"):
+                await db.execute(
+                    text(
+                        f"UPDATE {table} SET data = replace(data::text, :old, :new)::jsonb "
+                        "WHERE data::text LIKE '%' || :old || '%'"
+                    ),
+                    {"old": old, "new": new},
+                )
+    for old, new in REPAIRED_TEAM_DESCRIPTIONS.items():
+        for team in await db.scalars(select(Team).where(Team.description == old)):
+            team.description = new
+    await db.flush()
+
+    # Whatever else the seed or a sandbox wrote: " X — Y" becomes "X: Y", ranges get a hyphen.
+    seeded_owner = "owner_id IN (SELECT id FROM users WHERE is_demo OR id = ANY(:ids))"
+    ids = [user.id for user in users.values()]
+    fix = (
+        f"replace(replace(replace({{c}}, ' {EM_DASH} ', ': '), '{EM_DASH}', '-'), '{EN_DASH}', '-')"
+    )
+    dashed = f"({{c}} LIKE '%{EM_DASH}%' OR {{c}} LIKE '%{EN_DASH}%')"
+    for column in ("name", "description"):
+        await db.execute(
+            text(
+                f"UPDATE projects SET {column} = {fix.format(c=column)} "
+                f"WHERE {seeded_owner} AND {dashed.format(c=column)}"
+            ),
+            {"ids": ids},
+        )
+    for column in ("title", "description"):
+        await db.execute(
+            text(
+                f"UPDATE tasks SET {column} = {fix.format(c=column)} "
+                f"WHERE project_id IN (SELECT id FROM projects WHERE {seeded_owner}) "
+                f"AND {dashed.format(c=column)}"
+            ),
+            {"ids": ids},
+        )
+    summary_fix, summary_dashed = fix.format(c="summary"), dashed.format(c="summary")
+    await db.execute(text(f"UPDATE ai_reports SET summary = {summary_fix} WHERE {summary_dashed}"))
+    for column in ("risks", "highlights", "next_steps"):
+        as_text = f"{column}::text"
+        await db.execute(
+            text(
+                f"UPDATE ai_reports SET {column} = ({fix.format(c=as_text)})::jsonb "
+                f"WHERE {dashed.format(c=as_text)}"
+            )
+        )
+
+    # Seeded files keep their text on disk.
+    seeded_files = {filename: content for spec in PROJECTS for _, filename, content in spec.files}
+    files = await db.scalars(
+        select(ProjectFile).where(
+            ProjectFile.filename.in_(seeded_files),
+            ProjectFile.uploader_id.in_(ids),
+        )
+    )
+    for file in files:
+        path = storage.file_path(file.storage_name)
+        try:
+            current = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        if has_dashes(current):
+            data = seeded_files[file.filename].encode("utf-8")
+            path.write_bytes(data)
+            file.size = len(data)
+            logger.info("Rewrote seeded file '%s'", file.filename)
+    await db.flush()
+
+
+async def seed_showcase_content(
+    db: AsyncSession, spec: SeedProject, project: Project, users: dict[str, User]
+) -> None:
+    """Add the v2 content to a showcase project (new, or created by the v1 seed)."""
+    now = utcnow()
+    owner = users[spec.owner]
+    member_ids = await access.project_member_ids(db, project.id)
+    members = [user for user in users.values() if user.id in member_ids]
+    system_line = await db.scalar(
+        select(Message.id)
+        .where(Message.project_id == project.id, Message.kind == MessageKind.SYSTEM.value)
+        .limit(1)
+    )
+    if system_line is None:
+        await showcase.welcome_message(db, project, owner)
+    await showcase.add_history(db, project, owner=owner, members=members, now=now)
+    if await showcase.has_showcase(db, project):
+        return
+
+    tasks = {
+        task.title: task
+        for task in await db.scalars(select(Task).where(Task.project_id == project.id))
+    }
+    stored = list(
+        await db.scalars(
+            select(Message).where(
+                Message.project_id == project.id, Message.kind == MessageKind.USER.value
+            )
+        )
+    )
+    by_body = {message.body: message for message in stored}
+    messages = {
+        f"m{index}": by_body[body]
+        for index, (_, _, body) in enumerate(spec.messages)
+        if body in by_body
+    }
+    extras = spec.extras
+    wanted_tasks = (
+        {key for key, _ in extras.task_labels}
+        | {key for key, _ in extras.subtasks}
+        | {comment.task for comment in extras.comments}
+    )
+    wanted_messages = (
+        {key for key, _, _ in extras.reactions}
+        | {key for pair in extras.replies for key in pair}
+        | ({extras.pinned_message[0]} if extras.pinned_message else set())
+    )
+    missing = sorted((wanted_tasks - set(tasks)) | (wanted_messages - set(messages)))
+    if missing:
+        # Showcase tasks or messages were renamed or deleted by hand: leave this project alone.
+        logger.warning("Skipping v2 content of '%s': missing %s", project.name, missing)
+        return
+    await showcase.apply_showcase(
+        db, project, extras, people=users, tasks=tasks, messages=messages, now=now
+    )
+    for username in spec.starred_by:
+        if await db.get(ProjectStar, (project.id, users[username].id)) is None:
+            db.add(ProjectStar(project_id=project.id, user_id=users[username].id))
+    logger.info("Added v2 showcase content to '%s'", project.name)
+
+
+WELCOME_ANNOUNCEMENT = (
+    "DreamTeam 2.0 is here",
+    "New in this release: task checklists, labels and comments, reactions and polls in the chat, "
+    "project notes, a meeting time finder, an AI assistant that can prepare changes for you, "
+    "and two-factor sign-in. Have a look around!",
+)
+
+
+async def seed_announcement(db: AsyncSession, admin: User | None) -> None:
+    title, body = WELCOME_ANNOUNCEMENT
+    if await db.scalar(select(Announcement.id).where(Announcement.title == title)) is None:
+        now = utcnow()
+        db.add(
+            Announcement(
+                title=title,
+                body=body,
+                level="info",
+                starts_at=now,
+                ends_at=now + timedelta(days=21),
+                created_by_id=admin.id if admin else None,
+            )
+        )
 
 
 async def run_seed() -> None:
     storage.ensure_directories()
     async with SessionLocal() as db:
-        await seed_admin(db)
+        admin = await seed_admin(db)
         await demo.ensure_sample_teammates(db)
+        await ensure_bot_user(db)
+        await seed_announcement(db, admin)
 
         password = settings.showcase_password
         if not password and not settings.is_production:
@@ -668,9 +1196,11 @@ async def run_seed() -> None:
             logger.warning("SHOWCASE_PASSWORD is not set: skipping the showcase accounts")
         else:
             users = await seed_showcase_accounts(db, password)
+            await repair_v1_texts(db, users)
             teams = await seed_teams(db, users)
             for spec in PROJECTS:
-                await seed_project(db, spec, users, teams)
+                project = await seed_project(db, spec, users, teams)
+                await seed_showcase_content(db, spec, project, users)
         await commit(db)
     await engine.dispose()
     logger.info("Seed finished")

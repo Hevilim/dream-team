@@ -6,7 +6,7 @@ and stores structured ``type`` + ``data`` that the frontend renders in the user'
 Event types and their ``data``:
 
 ==================  ==========================================================
-``project_created``  ``{project_name}``
+``project_created``  ``{project_name, template_key?}``
 ``member_joined``    ``{user: UserPublic}``
 ``member_left``      ``{user: UserPublic}``
 ``task_created``     ``{task_id, task_title}``

@@ -87,6 +87,7 @@ class ProjectOut(ApiModel):
     # v2 (both are relative to the caller)
     unread_messages: int = 0
     is_starred: bool = False
+    template_key: str | None = None  # built-in template the project was created from
 
 
 class ProjectMemberOut(ApiModel):

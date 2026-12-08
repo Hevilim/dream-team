@@ -66,7 +66,7 @@ async def test_stats_shape_and_numbers(client, admin):
     assert stats["teams"] == {"total": 2}
     assert stats["tasks"]["total"] == 3 + 14
     assert stats["tasks"]["done"] + stats["tasks"]["in_progress"] + stats["tasks"]["not_done"] == 17
-    assert stats["messages"]["total"] == 1 + 9
+    assert stats["messages"]["total"] == 1 + 9 + 1  # the sandbox chat also has a poll
     assert stats["files"]["total"] == 2 and stats["files"]["bytes"] > 5
     assert stats["activity"]["events_24h"] > 0 and stats["activity"]["failed_logins_24h"] >= 1
     assert len(stats["activity"]["by_day"]) == 14 and len(stats["signups_by_day"]) == 14

@@ -230,7 +230,19 @@ async def test_demo_sandbox_content(client, language, expected_word):
     assert len({t["assignee"]["id"] for t in tasks if t["assignee"]}) >= 4
     assert any(t["assignee"] and t["assignee"]["id"] == guest.id for t in tasks)
     assert sum(p["progress"]["overdue"] for p in projects) >= 1
-    assert len(messages) == 9 and all(m["sender"]["id"] != guest.id for m in messages)
+    written = [m for m in messages if m["kind"] == "user" and m["poll"] is None]
+    assert len(written) == 9 and all(m["sender"]["id"] != guest.id for m in written)
+    # v2 showcase content: a system line per chat, a poll, a pinned message, reactions, a reply
+    assert sum(m["kind"] == "system" for m in messages) == 2
+    (poll_message,) = [m for m in messages if m["poll"]]
+    assert poll_message["poll"]["total_voters"] == 4 and len(poll_message["poll"]["options"]) == 3
+    assert sum(m["is_pinned"] for m in messages) == 1
+    assert any(m["reactions"] for m in messages) and any(m["reply_to"] for m in messages)
+    assert any(r["me"] for m in messages for r in m["reactions"])
+    assert sum(bool(t["labels"]) for t in tasks) == 14
+    assert sum(t["subtasks_total"] for t in tasks) == 9
+    assert sum(t["comments_count"] for t in tasks) == 4
+    assert all(t["estimate_hours"] and t["start_date"] for t in tasks)
     assert len(files) == 1
     download = await client.get(f"{API}/files/{files[0]['id']}/download", headers=guest.headers)
     assert download.status_code == 200 and download.content.startswith(b"# ")
