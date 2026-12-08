@@ -1,14 +1,15 @@
-"""The five AI features.
+"""The v1 AI features and the two request helpers every AI feature goes through.
 
 Model split: the fast, cheap model drafts tasks and summarises chats; the stronger model plans,
 reports and answers questions. Every JSON feature uses structured outputs (a schema the API
-enforces), the assistant streams, and every call has a hard ``max_tokens`` cap and is metered.
+enforces) and every call has a hard ``max_tokens`` cap and is metered. Text coming back from the
+model is normalised centrally (:func:`app.core.text.plain_dashes`). The streaming assistant
+lives in :mod:`app.ai.assistant`.
 """
 
 import json
 import logging
 import uuid
-from collections.abc import AsyncIterator
 from datetime import date
 from typing import Any
 
@@ -24,8 +25,9 @@ from app.ai.pricing import TokenUsage
 from app.ai.usage import ai_unavailable, record
 from app.core.config import settings
 from app.core.database import SessionLocal
-from app.models import AiReport, User
-from app.schemas.ai import AiPlan, AiPlanTask, ChatMessageIn, ChatSummary, TaskDraft
+from app.core.text import plain_dashes, plain_dashes_deep
+from app.models import AiReport, Project, User
+from app.schemas.ai import AiPlan, AiPlanTask, ChatSummary, TaskDraft
 from app.services import achievements, projects
 from app.services.access import ProjectAccess
 from app.services.outbox import commit
@@ -44,7 +46,6 @@ MAX_TOKENS = {
     "task_draft": 1000,
 }
 MAX_PLAN_TASKS = 20
-CHAT_HISTORY_LIMIT = 20
 
 _UPSTREAM_ERRORS = (anthropic.APIError, ValidationError, ValueError)
 
@@ -103,7 +104,7 @@ async def structured[T: BaseModel](
             "AI %s returned no usable output (stop_reason=%s)", feature, response.stop_reason
         )
         raise ai_unavailable("The AI could not produce a result for this request")
-    return parsed
+    return plain_dashes_deep(parsed)
 
 
 async def generate_text(
@@ -148,11 +149,33 @@ async def generate_text(
     if response.stop_reason == "refusal" or not text:
         logger.warning("AI %s returned no text (stop_reason=%s)", feature, response.stop_reason)
         raise ai_unavailable("The AI could not produce a result for this request")
-    return text
+    return plain_dashes(text)
 
 
 def _clamp(day: date, first: date, last: date) -> date:
     return min(max(day, first), last)
+
+
+async def plan_tasks(db: AsyncSession, project: Project, planned: list) -> list[AiPlanTask]:
+    """Fit planned tasks to *this* project (the schema only guarantees their shape).
+
+    Deadlines are clamped to the project dates and an assignee who is not a member becomes
+    ``None``. Shared by the planner and by notes-to-tasks.
+    """
+    member_ids = {
+        str(member.user.id) for member in await projects.effective_members(db, project.id)
+    }
+    return [
+        AiPlanTask(
+            title=task.title.strip()[:200] or "Task",
+            description=task.description.strip(),
+            priority=task.priority,
+            deadline=_clamp(task.deadline, project.start_date, project.deadline),
+            assignee_id=task.assignee_id if task.assignee_id in member_ids else None,
+            estimate_hours=round(max(task.estimate_hours, 0.5), 1),
+        )
+        for task in planned[:MAX_PLAN_TASKS]
+    ]
 
 
 async def generate_plan(db: AsyncSession, project_access: ProjectAccess, brief: str) -> AiPlan:
@@ -177,21 +200,7 @@ async def generate_plan(db: AsyncSession, project_access: ProjectAccess, brief: 
         effort="medium",
     )
 
-    # The schema guarantees the shape; these checks guarantee the values fit *this* project.
-    member_ids = {
-        str(member.user.id) for member in await projects.effective_members(db, project.id)
-    }
-    tasks = [
-        AiPlanTask(
-            title=task.title.strip()[:200] or "Task",
-            description=task.description.strip(),
-            priority=task.priority,
-            deadline=_clamp(task.deadline, project.start_date, project.deadline),
-            assignee_id=task.assignee_id if task.assignee_id in member_ids else None,
-            estimate_hours=round(max(task.estimate_hours, 0.5), 1),
-        )
-        for task in output.tasks[:MAX_PLAN_TASKS]
-    ]
+    tasks = await plan_tasks(db, project, output.tasks)
     async with SessionLocal() as session:  # own transaction: the plan itself stores nothing
         await achievements.on_planner_used(session, user.id)
         await commit(session)
@@ -281,58 +290,3 @@ async def draft_task(project_access: ProjectAccess, title: str) -> TaskDraft:
 def sse(event: str, data: dict) -> str:
     """Format one server-sent event."""
     return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
-
-
-async def stream_chat(
-    user: User, project_id: uuid.UUID, snapshot: str, messages: list[ChatMessageIn]
-) -> AsyncIterator[str]:
-    """Stream the assistant's answer as SSE: ``delta`` events, then ``done`` (or ``error``).
-
-    The project snapshot goes into a cached system block: follow-up questions within a few
-    minutes re-read it from the prompt cache at a fraction of the input price.
-    """
-    model = settings.ai_model_smart
-    use_beta, extra = _request_options(model)
-    client = get_client()
-    api = client.beta.messages if use_beta else client.messages
-    history = [{"role": m.role, "content": m.content} for m in messages[-CHAT_HISTORY_LIMIT:]]
-    while history and history[0]["role"] != "user":
-        history.pop(0)
-
-    usage: TokenUsage | None = None
-    served_by = model
-    try:
-        async with api.stream(
-            model=model,
-            max_tokens=MAX_TOKENS["chat"],
-            system=[
-                {"type": "text", "text": prompts.assistant_system(user.language)},
-                {"type": "text", "text": snapshot, "cache_control": {"type": "ephemeral"}},
-            ],
-            messages=history,
-            output_config={"effort": "low"},
-            **extra,
-        ) as stream:
-            async for text in stream.text_stream:
-                yield sse("delta", {"text": text})
-            final = await stream.get_final_message()
-        usage = TokenUsage.from_sdk(final.usage)
-        served_by = getattr(final, "model", None) or model
-        if final.stop_reason == "refusal":
-            yield sse("error", {"code": "ai_unavailable"})
-        else:
-            yield sse(
-                "done",
-                {
-                    "usage": {
-                        "input_tokens": usage.total_input_tokens,
-                        "output_tokens": usage.output_tokens,
-                    }
-                },
-            )
-    except _UPSTREAM_ERRORS as exc:
-        logger.warning("AI chat failed: %s: %s", type(exc).__name__, exc)
-        yield sse("error", {"code": "ai_unavailable"})
-    finally:
-        if usage is not None:
-            await record(user, project_id, "chat", served_by, usage)

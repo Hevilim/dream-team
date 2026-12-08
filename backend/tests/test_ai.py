@@ -362,15 +362,25 @@ async def test_chat_streams_sse_and_meters_usage(client, ai, db):
     assert response.headers["content-type"].startswith("text/event-stream")
     events = parse_sse(response.text)
     assert events[:2] == [("delta", {"text": "Two tasks "}), ("delta", {"text": "are overdue."})]
-    assert events[-1] == ("done", {"usage": {"input_tokens": 2050, "output_tokens": 100}})
+    # v2: `done` also names the stored conversation; `usage` is unchanged.
+    done = events[-1][1]
+    assert events[-1][0] == "done" and [name for name, _ in events].count("done") == 1
+    assert done["usage"] == {"input_tokens": 2050, "output_tokens": 100}
+    assert done["title"] == "What is overdue?" and done["conversation_id"]
 
     (call,) = ai.calls
     assert call["model"] == settings.ai_model_smart
     assert call["messages"] == [{"role": "user", "content": "What is overdue?"}]  # starts with user
-    instructions, snapshot = call["system"]
-    assert "Kazakh" in instructions["text"] and "read-only" in instructions["text"]
-    assert snapshot["cache_control"] == {"type": "ephemeral"}  # project snapshot is cached
-    assert "Robotics club" in snapshot["text"] and "Order the motors" in snapshot["text"]
+    # v2: the assistant has tools instead of a project snapshot. The stable instructions are
+    # cached; the short, volatile project header comes after the cache breakpoint.
+    instructions, header = call["system"]
+    assert instructions["cache_control"] == {"type": "ephemeral"}
+    assert "Kazakh" not in instructions["text"] and "Robotics club" not in instructions["text"]
+    assert "cache_control" not in header
+    assert "Kazakh" in header["text"] and "Robotics club" in header["text"]
+    assert "Order the motors" not in header["text"]  # looked up with list_tasks when needed
+    assert "tool_choice" not in call  # forced tool use is rejected by the model
+    assert {tool["name"] for tool in call["tools"]} >= {"list_tasks", "create_tasks"}
 
     (row,) = await usage_rows(db, owner.id)
     assert (row.feature, row.cache_read_tokens) == ("chat", 2000)
@@ -418,6 +428,49 @@ async def test_chat_validation_and_access(client, ai):
 
 
 # --- pricing -------------------------------------------------------------------------------------
+
+
+# --- house style: no em or en dashes in model output ---------------------------------------------
+
+
+async def test_model_output_is_normalised_centrally(client, ai):
+    owner = await utils.register(client)
+    project = await utils.create_project(client, owner)
+    ai.outputs[TaskDraftOutput] = TaskDraftOutput(
+        description="Write it — carefully", priority="low", checklist=["Pages 1–3", "Review"]
+    )
+
+    drafted = await client.post(
+        f"{API}/ai/task-draft",
+        json={"project_id": project["id"], "title": "Write the guide"},
+        headers=owner.headers,
+    )
+
+    assert drafted.json() == {
+        "description": "Write it - carefully",
+        "priority": "low",
+        "checklist": ["Pages 1-3", "Review"],
+    }
+    assert "em dashes" in ai.calls[0]["system"]  # every prompt carries the rule
+
+    ai.text = "Monday — Friday, 9–5"
+    text = await service.generate_text(
+        user=utils_user(owner),
+        project_id=None,
+        feature="chat",
+        model=settings.ai_model_fast,
+        system="s",
+        messages=[{"role": "user", "content": "hi"}],
+        max_tokens=100,
+    )
+    assert text == "Monday - Friday, 9-5"
+
+
+def utils_user(account):
+    """A stand-in for the ORM user that ``record`` needs (id and username)."""
+    from types import SimpleNamespace
+
+    return SimpleNamespace(id=account.id, username=account.user["username"])
 
 
 def test_cost_computation():

@@ -4,8 +4,7 @@ from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 from sqlalchemy import select
 
-from app.ai import service, usage
-from app.ai.context import build_project_context
+from app.ai import assistant, service, usage
 from app.api.deps import (
     DB,
     CurrentUser,
@@ -16,19 +15,18 @@ from app.api.deps import (
 )
 from app.api.responses import AI_ERRORS, AUTHENTICATED, PROTECTED
 from app.core.config import settings
-from app.core.errors import invalid_field
 from app.models import AiReport
 from app.schemas.ai import (
     AiPlan,
     AiReportOut,
     AiUsageOut,
-    ChatIn,
     ChatSummary,
     PlanIn,
     SummarizeChatIn,
     TaskDraft,
     TaskDraftIn,
 )
+from app.schemas.ai_v2 import AssistantChatIn
 
 router = APIRouter(tags=["AI"])
 
@@ -53,7 +51,7 @@ async def get_usage(user: CurrentUser, db: DB) -> AiUsageOut:
     "/projects/{project_id}/ai/plan",
     response_model=AiPlan,
     summary="AI planner: turn a brief into tasks (manager)",
-    description="Returns 5–20 proposed tasks with deadlines inside the project dates and a "
+    description="Returns 5 to 20 proposed tasks with deadlines inside the project dates and a "
     "balanced assignment. Nothing is saved: review the plan and store it with "
     "`POST /projects/{id}/tasks/bulk`.",
     responses=_AI_RESPONSES,
@@ -65,23 +63,25 @@ async def plan_project(payload: PlanIn, project_access: ProjectManage, db: DB) -
 
 @router.post(
     "/projects/{project_id}/ai/chat",
-    summary="AI assistant: ask about the project (SSE stream)",
-    description="Read-only assistant that knows the project's tasks, members, progress and "
-    "recent chat. The response is `text/event-stream` with `delta` events "
-    '(`{"text": ...}`), then one `done` event with token usage, or an `error` event.',
+    summary="AI assistant: ask about the project or have it prepare changes (SSE stream)",
+    description="The assistant looks things up in this project with read tools and can "
+    "prepare changes. Changes are never executed directly: they arrive as a proposal that the "
+    "user applies with `POST /ai/proposals/{id}/apply`. Every call is stored in a "
+    "conversation; pass `conversation_id` to continue one (the server-side history is then "
+    "used and only the last user message is appended). The response is `text/event-stream`: "
+    '`delta` events (`{"text"}`), `tool` events (`{"name", "label"}`, a progress hint), at '
+    'most one `proposal` event (`{"id", "actions", "expires_at"}`), then one `done` event '
+    '(`{"usage", "conversation_id", "title"}`), or an `error` event (`{"code"}`).',
     response_class=StreamingResponse,
     responses={**_AI_RESPONSES, 200: {"content": {"text/event-stream": {}}}},
 )
-async def chat(payload: ChatIn, project_access: ProjectView, db: DB) -> StreamingResponse:
-    if payload.messages[-1].role != "user":
-        raise invalid_field("messages", "invalid_value", "The last message must come from the user")
+async def chat(payload: AssistantChatIn, project_access: ProjectView, db: DB) -> StreamingResponse:
+    # Everything that needs the request's database session happens before streaming starts:
+    # the generator below runs after this handler has returned.
+    turn = await assistant.prepare_turn(db, project_access, payload)
     await usage.ensure_available(db, project_access.user)
-    # Everything that needs the request's database session happens before streaming starts.
-    snapshot, _ = await build_project_context(db, project_access)
     return StreamingResponse(
-        service.stream_chat(
-            project_access.user, project_access.project.id, snapshot, payload.messages
-        ),
+        assistant.stream_turn(turn),
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no"},
     )

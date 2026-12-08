@@ -20,7 +20,8 @@ def _language_rule(language: str) -> str:
     return (
         f"Write in {name}, the user's interface language. If the project content or the user's "
         f"message is clearly written in another language, use that language instead. Write "
-        f"Kazakh in Cyrillic script."
+        f"Kazakh in Cyrillic script. Never use em dashes or en dashes: use commas, colons, a "
+        f"plain hyphen or separate sentences instead."
     )
 
 
