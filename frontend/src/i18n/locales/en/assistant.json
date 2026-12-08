@@ -43,7 +43,7 @@
   },
   "proposal": {
     "title": "Suggested changes",
-    "expires": "Valid until {{when}}",
+    "expires": "Expires {{when}}",
     "details": "Show details",
     "failed": "Not applied. Check it and try again by hand.",
     "partial": "Only the ticked changes are applied. The rest is discarded.",
