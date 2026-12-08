@@ -31,7 +31,7 @@ from app.schemas.projects import (
 )
 from app.schemas.teams import MemberRoleIn, TeamOut
 from app.schemas.users import UserPublic
-from app.services import access, activity, feed, messages, projects, storage, teams
+from app.services import access, activity, feed, messages, projects, storage, teams, templates
 from app.services.notifications import notify
 from app.services.outbox import commit, get_outbox
 
@@ -58,10 +58,14 @@ async def list_projects(
     response_model=ProjectOut,
     status_code=status.HTTP_201_CREATED,
     summary="Create a project",
-    description="The creator becomes the project's owner and first manager.",
+    description="The creator becomes the project's owner and first manager. With `template_key` "
+    "(see `GET /templates`) the project starts with the template's labels, tasks and a starter "
+    "note, written in the creator's language; task deadlines are spread between `start_date` "
+    "and `deadline`.",
     responses=AUTHENTICATED,
 )
 async def create_project(payload: ProjectIn, user: CurrentUser, db: DB) -> ProjectOut:
+    template = templates.get_template(payload.template_key) if payload.template_key else None
     project = Project(
         id=uuid.uuid4(),
         name=payload.name,
@@ -76,16 +80,23 @@ async def create_project(payload: ProjectIn, user: CurrentUser, db: DB) -> Proje
     # Project and its first membership are written in one transaction (NFR-24).
     db.add(ProjectMember(project_id=project.id, user_id=user.id, role=MemberRole.MANAGER.value))
     await db.flush()
+    description = f"Project '{project.name}' created"
+    feed_data = {"project_name": project.name}
+    if template is not None:
+        # Labels, tasks and the starter note join the same transaction, without per-task noise.
+        created = await templates.apply_template(db, project, user, template)
+        description += f" from template '{template.key}' ({len(created)} tasks)"
+        feed_data["template_key"] = template.key
     await db.refresh(project)
     activity.log(
         db,
         "project.created",
-        f"Project '{project.name}' created",
+        description,
         user=user,
         entity_type="project",
         entity_id=project.id,
     )
-    feed.add(db, project.id, user, "project_created", {"project_name": project.name})
+    feed.add(db, project.id, user, "project_created", feed_data)
     await messages.post_system_message(
         db, project.id, "project_created", user=feed.public_user(user)
     )
