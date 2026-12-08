@@ -1,7 +1,7 @@
 """Administration schemas."""
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import Field
@@ -119,3 +119,49 @@ class AdminStats(ApiModel):
     activity: ActivityStats
     signups_by_day: list[DayCount]
     ai: AiStats
+
+
+# --- v2: AI usage and system health -------------------------------------------------------------
+
+
+class AiUsageDay(ApiModel):
+    date: date
+    requests: int
+    cost_usd: float
+
+
+class AiUsageFeature(ApiModel):
+    feature: str
+    requests: int
+    cost_usd: float
+
+
+class AiUsageUser(ApiModel):
+    user: UserPublic
+    requests: int
+    cost_usd: float
+
+
+class AiBudget(ApiModel):
+    daily_usd: float
+    spent_today_usd: float
+
+
+class AiUsageReport(ApiModel):
+    by_day: list[AiUsageDay] = Field(description="One entry per day, oldest first")
+    by_feature: list[AiUsageFeature]
+    top_users: list[AiUsageUser] = Field(description="At most 10, biggest spenders first")
+    budget: AiBudget
+
+
+class SystemHealth(ApiModel):
+    uptime_seconds: int
+    version: str
+    db_ms: float = Field(description="Round trip of a trivial query")
+    ws_connections: int
+    online_users: int
+    disk_free_gb: float = Field(description="Free space on the volume with the uploads")
+    uploads_bytes: int
+    last_backup_at: datetime | None
+    python: str
+    postgres: str

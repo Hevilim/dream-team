@@ -64,6 +64,11 @@ class TokenInvalidError(Exception):
     pass
 
 
+# Purpose claim of the short-lived token handed out between the password and the second factor.
+TWO_FACTOR_PURPOSE = "2fa_challenge"
+TWO_FACTOR_CHALLENGE_MINUTES = 5
+
+
 def create_access_token(user_id: uuid.UUID, session_id: uuid.UUID, role: str) -> str:
     now = datetime.now(UTC)
     payload = {
@@ -84,12 +89,49 @@ def decode_access_token(token: str) -> AccessTokenClaims:
             algorithms=[JWT_ALGORITHM],
             options={"require": ["sub", "sid", "exp"]},
         )
+        if payload.get("purpose") is not None:
+            # Tokens issued for another purpose (2FA challenge) are never access tokens.
+            raise TokenInvalidError
         return AccessTokenClaims(
             user_id=uuid.UUID(payload["sub"]),
             session_id=uuid.UUID(payload["sid"]),
             role=str(payload.get("role", "member")),
             expires_at=datetime.fromtimestamp(payload["exp"], UTC),
         )
+    except jwt.ExpiredSignatureError as exc:
+        raise TokenExpiredError from exc
+    except (jwt.PyJWTError, ValueError, KeyError) as exc:
+        raise TokenInvalidError from exc
+
+
+def create_two_factor_challenge(user_id: uuid.UUID) -> str:
+    """Signed proof that the password was correct; only ``POST /auth/2fa/verify`` accepts it.
+
+    It carries no session id and a distinct ``purpose`` claim, so it can never pass as an access
+    token (and an access token, which has no purpose claim, can never pass as a challenge).
+    """
+    now = datetime.now(UTC)
+    payload = {
+        "sub": str(user_id),
+        "purpose": TWO_FACTOR_PURPOSE,
+        "iat": now,
+        "exp": now + timedelta(minutes=TWO_FACTOR_CHALLENGE_MINUTES),
+    }
+    return jwt.encode(payload, settings.jwt_secret, algorithm=JWT_ALGORITHM)
+
+
+def decode_two_factor_challenge(token: str) -> uuid.UUID:
+    """Return the user id of a valid challenge token."""
+    try:
+        payload = jwt.decode(
+            token,
+            settings.jwt_secret,
+            algorithms=[JWT_ALGORITHM],
+            options={"require": ["sub", "purpose", "exp"]},
+        )
+        if payload["purpose"] != TWO_FACTOR_PURPOSE or "sid" in payload:
+            raise TokenInvalidError
+        return uuid.UUID(payload["sub"])
     except jwt.ExpiredSignatureError as exc:
         raise TokenExpiredError from exc
     except (jwt.PyJWTError, ValueError, KeyError) as exc:

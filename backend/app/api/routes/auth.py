@@ -13,7 +13,13 @@ from app.core.config import settings
 from app.core.errors import AppError, not_found
 from app.core.rate_limit import limiter, rate_limit
 from app.core.request_context import client_ip
-from app.core.security import generate_token, hash_password, hash_token, verify_password
+from app.core.security import (
+    create_two_factor_challenge,
+    generate_token,
+    hash_password,
+    hash_token,
+    verify_password,
+)
 from app.models import PasswordResetToken, RefreshToken, Session
 from app.models.base import utcnow
 from app.models.enums import LogResult
@@ -26,6 +32,7 @@ from app.schemas.auth import (
     RegisterIn,
     ResetPasswordIn,
     SessionOut,
+    TwoFactorChallenge,
 )
 from app.services import activity, auth, demo, mailer
 from app.services.outbox import commit
@@ -74,8 +81,10 @@ async def register(payload: RegisterIn, db: DB) -> AuthResponse:
 
 @router.post(
     "/login",
-    response_model=AuthResponse,
+    response_model=AuthResponse | TwoFactorChallenge,
     summary="Log in with e-mail or username",
+    description="An account with two-factor authentication gets `{ two_factor_required: true, "
+    "challenge_token }` instead of tokens; finish the login with `POST /auth/2fa/verify`.",
     responses={
         **UNAUTHORIZED,
         **VALIDATION,
@@ -83,7 +92,7 @@ async def register(payload: RegisterIn, db: DB) -> AuthResponse:
         403: {"description": "The account is deactivated (`account_disabled`)"},
     },
 )
-async def login(payload: LoginIn, request: Request, db: DB) -> AuthResponse:
+async def login(payload: LoginIn, request: Request, db: DB) -> AuthResponse | TwoFactorChallenge:
     throttle_key = f"login:{payload.identifier.lower()}:{client_ip(request)}"
     window = settings.login_failure_window_minutes * 60
     if (
@@ -119,6 +128,9 @@ async def login(payload: LoginIn, request: Request, db: DB) -> AuthResponse:
         raise AppError(403, "account_disabled", "This account has been deactivated")
 
     limiter.reset(throttle_key)
+    if user.totp_enabled:
+        # No session yet: the login is completed (and logged) by POST /auth/2fa/verify.
+        return TwoFactorChallenge(challenge_token=create_two_factor_challenge(user.id))
     response = await auth.start_session(db, user)
     activity.log(db, "auth.login", "Successful login", user=user)
     await commit(db)

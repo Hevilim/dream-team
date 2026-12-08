@@ -284,7 +284,12 @@ async def test_task_notifications(client, setup):
     assert status_changed["type"] == "task_status_changed"
     assert status_changed["data"]["status"] == "done"
     assert status_changed["data"]["actor"]["id"] == member.id
-    assert len(await notifications(client, member)) == 2
+    # ...except for the achievement that their first completed task unlocks (v2).
+    assert [n["type"] for n in await notifications(client, member)] == [
+        "achievement_unlocked",
+        "task_updated",
+        "task_assigned",
+    ]
 
     # The manager changes status: the assignee gets task_updated, the manager nothing new.
     await client.patch(
