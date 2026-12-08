@@ -349,10 +349,16 @@ function Chart({
               {months.map((m) => (
                 <div
                   key={m.key}
-                  className="border-line text-ink absolute top-0 h-6 truncate border-l px-2 pt-1 text-xs font-semibold capitalize"
+                  className="border-line text-ink absolute top-0 h-6 border-l text-xs font-semibold"
                   style={{ left: m.left, width: m.width }}
                 >
-                  {m.label}
+                  {/* Sticks to the left edge so the month stays readable while scrolled. */}
+                  <span
+                    className="sticky inline-block max-w-full truncate px-2 pt-1 capitalize"
+                    style={{ left: SIDE }}
+                  >
+                    {m.label}
+                  </span>
                 </div>
               ))}
               {range.days.map((d) => {
@@ -399,11 +405,8 @@ function Chart({
             )}
             <Bound left={projectStart} label={t('board:timeline.projectStart')} />
             <Bound left={projectEnd} label={t('board:timeline.projectDeadline')} />
-            <div className="bg-brand absolute inset-y-0 w-0.5" style={{ left: x(today) + dw / 2 - 1 }}>
-              <span className="bg-brand text-on-brand absolute top-1 left-1 rounded px-1 py-px text-[10px] font-semibold whitespace-nowrap">
-                {t('board:timeline.todayMarker')}
-              </span>
-            </div>
+            {/* Today line (the header names the day in bold; a label here would sit under the rows). */}
+            <div className="bg-brand absolute inset-y-0 w-0.5" style={{ left: x(today) + dw / 2 - 1 }} />
           </div>
 
           {/* ------------------------------------------------ rows */}

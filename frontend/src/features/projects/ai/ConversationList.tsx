@@ -7,7 +7,7 @@ import {
   type AiConversationSummary,
   type ID,
 } from '@/api';
-import { Button, ErrorState, IconButton, Skeleton, toast, useConfirm } from '@/components/ui';
+import { ErrorState, IconButton, Skeleton, toast, useConfirm } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import { formatRelative } from '@/lib/format';
 import { plainDashes } from '../collab/text';
@@ -60,10 +60,14 @@ export function ConversationList({
   return (
     <div className={cn('flex min-h-0 flex-col', className)}>
       <div className="flex items-center justify-between gap-2 px-3 pt-3 pb-2">
-        <h2 className="text-muted text-xs font-medium">{t('ai:conversations.title')}</h2>
-        <Button size="sm" variant="ghost" leftIcon={<SquarePen />} onClick={onNew} className="-mr-1">
-          {t('ai:assistant.newConversation')}
-        </Button>
+        <h2 className="text-muted min-w-0 truncate text-xs font-medium">{t('ai:conversations.title')}</h2>
+        <IconButton
+          size="sm"
+          icon={<SquarePen />}
+          label={t('ai:assistant.newConversation')}
+          onClick={onNew}
+          className="-mr-1 shrink-0"
+        />
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
         {list.isPending ? (

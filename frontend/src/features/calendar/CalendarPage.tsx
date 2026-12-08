@@ -439,7 +439,7 @@ function DayPanel({ day, events }: { day: Date; events: CalEvent[] }) {
       aria-label={formatDate(day, 'EEEE, d MMMM')}
       className="border-line bg-surface self-start rounded-xl border p-4"
     >
-      <h3 className="text-ink mb-3 text-sm font-semibold capitalize">
+      <h3 className="text-ink mb-3 text-sm font-semibold first-letter:uppercase">
         {formatDate(day, 'EEEE, d MMMM')}
       </h3>
       {events.length === 0 ? (
@@ -633,12 +633,12 @@ function MobileCalendar({
               <li key={key} data-agenda={key} className="scroll-mt-20">
                 <h3
                   className={cn(
-                    'mb-1 flex items-center gap-2 text-sm font-semibold capitalize',
+                    'mb-1 flex items-center gap-2 text-sm font-semibold',
                     key === selectedKey ? 'text-ink' : 'text-muted',
                   )}
                 >
                   <CalendarDays aria-hidden className="size-4" />
-                  {formatDate(d, 'EEEE, d MMMM')}
+                  <span className="inline-block first-letter:uppercase">{formatDate(d, 'EEEE, d MMMM')}</span>
                 </h3>
                 <div className="border-line bg-surface rounded-xl border px-3 py-1">
                   <EventList events={events.get(key) ?? []} />

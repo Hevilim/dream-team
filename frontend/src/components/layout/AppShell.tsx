@@ -7,6 +7,7 @@ import { useLogout } from '@/api/auth';
 import { LoadingRegion, Skeleton, SkeletonCards } from '@/components/ui/Skeleton';
 import { useRealtimeConnection, useRealtimeEvent } from '@/realtime';
 import { useCurrentUser } from '@/stores/auth';
+import { GlobalAssistant } from '@/components/assistant/GlobalAssistant';
 import { CommandPalette } from './CommandPalette';
 import { MobileNav } from './MobileNav';
 import { notificationDetail, notificationLink, notificationText } from './notifications';
@@ -93,6 +94,7 @@ export function AppShell() {
       </div>
       <MobileNav />
       <CommandPalette />
+      <GlobalAssistant />
     </div>
   );
 }

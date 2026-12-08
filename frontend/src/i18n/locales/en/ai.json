@@ -56,7 +56,7 @@
     "newConversation": "New conversation",
     "empty": {
       "title": "Ask about this project",
-      "text": "The assistant reads the project's tasks, deadlines, members and recent chat, and answers in plain language. It only reads: it never changes tasks or sends messages."
+      "text": "The assistant reads the project's tasks, deadlines, members and recent chat, and answers in plain language. It can also propose changes, but nothing changes until you apply them."
     },
     "starters": {
       "overdue": "What is overdue, and who owns it?",
