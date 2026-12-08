@@ -6,7 +6,7 @@ from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import forbidden, invalid_field
-from app.models import Task, TaskEvent, User
+from app.models import Subtask, Task, TaskEvent, User
 from app.models.base import utcnow
 from app.models.enums import TaskStatus
 from app.realtime import events
@@ -367,6 +367,46 @@ async def move_task(
             audience=audience,
         )
     return task
+
+
+async def ensure_can_edit_checklist(project_access: ProjectAccess, task: Task) -> None:
+    """Subtasks may be changed by project managers and by the task's assignee."""
+    if not project_access.is_manager and task.assignee_id != project_access.user.id:
+        await activity.deny(
+            project_access.user,
+            f"Tried to change the checklist of task '{task.title}' assigned to someone else",
+            "task",
+            task.id,
+        )
+        raise forbidden("Only the assignee or a project manager can change the checklist")
+
+
+async def emit_task_updated(db: AsyncSession, task: Task) -> Task:
+    """Re-read a task (counters, labels) and push ``task.updated`` to the project."""
+    await db.flush()
+    (task,) = await reload_tasks(db, [task.id])
+    await events.emit_to_project(
+        db, task.project_id, "task.updated", {"task": TaskOut.model_validate(task)}
+    )
+    return task
+
+
+async def add_subtasks(
+    db: AsyncSession, project_access: ProjectAccess, task: Task, titles: list[str]
+) -> list[Subtask]:
+    """Append checklist items to a task (history entries + one ``task.updated`` event)."""
+    await ensure_can_edit_checklist(project_access, task)
+    last = await db.scalar(select(func.max(Subtask.position)).where(Subtask.task_id == task.id))
+    position = 0 if last is None else last + 1
+    created = []
+    for title in titles:
+        subtask = Subtask(id=uuid.uuid4(), task_id=task.id, title=title, position=position)
+        position += 1
+        db.add(subtask)
+        created.append(subtask)
+        record_event(db, task.id, project_access.user, "subtask_added", {"title": title})
+    await emit_task_updated(db, task)
+    return created
 
 
 async def delete_task(db: AsyncSession, project_access: ProjectAccess, task: Task) -> None:

@@ -7,6 +7,7 @@ whatever its length.
 import json
 import uuid
 from collections import defaultdict
+from collections.abc import Sequence
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -24,7 +25,8 @@ from app.models.enums import MessageKind
 from app.realtime import events
 from app.schemas.content import FileOut, MessageOut, ReactionOut, ReplyPreview
 from app.schemas.users import UserPublic
-from app.services import polls
+from app.services import achievements, polls
+from app.services.access import ProjectAccess
 from app.services.bot import ensure_bot_user
 
 EXCERPT_LENGTH = 140
@@ -129,6 +131,36 @@ async def emit_message(db: AsyncSession, message: Message, event_type: str = "me
     await events.emit_to_project(
         db, message.project_id, event_type, {"message": await to_message_out(db, message, None)}
     )
+
+
+async def create_user_message(
+    db: AsyncSession,
+    project_access: ProjectAccess,
+    body: str,
+    *,
+    reply_to_id: uuid.UUID | None = None,
+    mention_ids: Sequence[uuid.UUID] = (),
+    attachment_ids: Sequence[uuid.UUID] = (),
+) -> Message:
+    """Store a chat message written by the caller and queue its ``message.new`` event.
+
+    The single entry point for user messages (the HTTP route and the assistant's
+    ``post_chat_message`` action both come through here).
+    """
+    message = Message(
+        id=uuid.uuid4(),
+        project_id=project_access.project.id,
+        sender_id=project_access.user.id,
+        body=body,
+        kind=MessageKind.USER.value,
+        created_at=utcnow(),
+    )
+    db.add(message)
+    await db.flush()
+    await db.refresh(message)
+    await emit_message(db, message)
+    await achievements.on_message_sent(db, message.sender_id)
+    return message
 
 
 async def post_bot_message(

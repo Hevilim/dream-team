@@ -9,10 +9,9 @@ from app.api.deps import DB, MessageView, ProjectView
 from app.api.responses import PROTECTED
 from app.core.errors import forbidden
 from app.models import Message
-from app.models.base import utcnow
 from app.realtime import events
 from app.schemas.content import MessageIn, MessageOut
-from app.services import achievements, activity, messages
+from app.services import activity, messages
 from app.services.outbox import commit
 
 router = APIRouter(tags=["Messages"])
@@ -55,18 +54,14 @@ async def list_messages(
     responses=PROTECTED,
 )
 async def send_message(payload: MessageIn, project_access: ProjectView, db: DB) -> MessageOut:
-    message = Message(
-        id=uuid.uuid4(),
-        project_id=project_access.project.id,
-        sender_id=project_access.user.id,
-        body=payload.body,
-        created_at=utcnow(),
+    message = await messages.create_user_message(
+        db,
+        project_access,
+        payload.body,
+        reply_to_id=payload.reply_to_id,
+        mention_ids=payload.mention_ids,
+        attachment_ids=payload.attachment_ids,
     )
-    db.add(message)
-    await db.flush()
-    await db.refresh(message)
-    await messages.emit_message(db, message)
-    await achievements.on_message_sent(db, message.sender_id)
     result = await messages.to_message_out(db, message, project_access.user)
     await commit(db)
     return result

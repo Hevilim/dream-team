@@ -56,7 +56,7 @@ def _request_options(model: str) -> tuple[bool, dict[str, Any]]:
     return False, {}
 
 
-async def _structured[T: BaseModel](
+async def structured[T: BaseModel](
     *,
     user: User,
     project_id: uuid.UUID | None,
@@ -67,6 +67,7 @@ async def _structured[T: BaseModel](
     output_type: type[T],
     effort: str | None = None,
     thinking: dict | None = None,
+    max_tokens: int | None = None,
 ) -> T:
     """One request that must come back as ``output_type``; raises 503 ``ai_unavailable`` if not."""
     client = get_client()
@@ -79,7 +80,7 @@ async def _structured[T: BaseModel](
     try:
         response = await api.parse(
             model=model,
-            max_tokens=MAX_TOKENS[feature],
+            max_tokens=max_tokens or MAX_TOKENS[feature],
             system=system,
             messages=[{"role": "user", "content": content}],
             output_format=output_type,
@@ -165,7 +166,7 @@ async def generate_plan(db: AsyncSession, project_access: ProjectAccess, brief: 
         f"Planning date: {projects.today().isoformat()}\n\n"
         f"Brief from the project manager:\n{wrap(clean(brief, 6000))}"
     )
-    output = await _structured(
+    output = await structured(
         user=user,
         project_id=project.id,
         feature="plan",
@@ -201,7 +202,7 @@ async def generate_report(db: AsyncSession, project_access: ProjectAccess) -> Ai
     """Generate and store a health report. The health status itself is rule-based."""
     project, user = project_access.project, project_access.user
     snapshot, health = await build_project_context(db, project_access)
-    output = await _structured(
+    output = await structured(
         user=user,
         project_id=project.id,
         feature="report",
@@ -238,7 +239,7 @@ async def summarize_chat(
         + wrap("\n".join(lines))
         + "\n\nSummarise this chat."
     )
-    output = await _structured(
+    output = await structured(
         user=user,
         project_id=project.id,
         feature="summarize_chat",
@@ -262,7 +263,7 @@ async def draft_task(project_access: ProjectAccess, title: str) -> TaskDraft:
         )
         + "\n\nDraft this task."
     )
-    output = await _structured(
+    output = await structured(
         user=user,
         project_id=project.id,
         feature="task_draft",
