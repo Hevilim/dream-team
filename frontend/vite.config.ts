@@ -8,7 +8,13 @@ export default defineConfig({
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
-  server: { port: 5173, strictPort: true },
+  server: {
+    port: Number(process.env.PORT ?? 5173),
+    strictPort: true,
+    // Dev-only proxy: lets several dev servers (any port) reach the API without CORS.
+    // Use with VITE_API_URL=/api/v1.
+    proxy: { '/api': { target: 'http://localhost:8000', changeOrigin: true, ws: true } },
+  },
   build: {
     target: 'es2022',
     sourcemap: false,
