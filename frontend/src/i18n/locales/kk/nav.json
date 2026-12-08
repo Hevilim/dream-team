@@ -1,0 +1,53 @@
+{
+  "main": "Негізгі навигация",
+  "dashboard": "Басты бет",
+  "home": "Басты",
+  "projects": "Жобалар",
+  "myTasks": "Менің тапсырмаларым",
+  "tasksShort": "Тапсырма",
+  "teams": "Командалар",
+  "portfolio": "Портфель",
+  "admin": "Әкімшілік",
+  "invitations": "Шақырулар",
+  "settings": "Баптаулар",
+  "search": "Іздеу",
+  "more": "Тағы",
+  "myProjects": "Менің жобаларым",
+  "noProjects": "Әзірге жоба жоқ",
+  "allProjects": "Барлық жобалар",
+  "newProject": "Жаңа жоба",
+  "collapseSidebar": "Мәзірді жию",
+  "expandSidebar": "Мәзірді жаю",
+  "searchTrigger": "Іздеу…",
+  "notifications": "Хабарландырулар",
+  "userMenu": "Аккаунт мәзірі",
+  "profile": "Профиль",
+  "logout": "Шығу",
+  "loggedOut": "Аккаунттан шықтыңыз",
+  "sessionExpired": "Сессия мерзімі аяқталды. Қайта кіріңіз.",
+  "project": {
+    "tabs": "Жоба бөлімдері",
+    "overview": "Шолу",
+    "board": "Тақта",
+    "files": "Файлдар",
+    "chat": "Чат",
+    "members": "Қатысушылар",
+    "ai": "ЖИ көмекшісі",
+    "archived": "Мұрағатта",
+    "deleted": "Бұл жоба жойылған"
+  },
+  "settingsTabs": {
+    "label": "Баптау бөлімдері",
+    "profile": "Профиль",
+    "security": "Қауіпсіздік",
+    "preferences": "Интерфейс"
+  },
+  "adminTabs": {
+    "label": "Әкімшілік бөлімдері",
+    "overview": "Шолу",
+    "users": "Пайдаланушылар",
+    "projects": "Жобалар",
+    "logs": "Әрекеттер журналы",
+    "passwordResets": "Құпиясөзді қалпына келтіру"
+  }
+}

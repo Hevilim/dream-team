@@ -1,0 +1,24 @@
+{
+  "title": "Search",
+  "placeholder": "Search projects, tasks and people…",
+  "open": "Open search",
+  "groups": {
+    "projects": "Projects",
+    "tasks": "Tasks",
+    "users": "People",
+    "navigation": "Go to"
+  },
+  "minChars": "Type at least 2 characters",
+  "noResults": {
+    "title": "Nothing found for “{{query}}”",
+    "text": "Check the spelling or try a different word. Only projects and tasks you have access to are searched."
+  },
+  "failed": "Search failed. Try again.",
+  "seeAll": "All results for “{{query}}”",
+  "advanced": "Search with filters",
+  "hints": {
+    "navigate": "to navigate",
+    "select": "to open",
+    "close": "to close"
+  }
+}

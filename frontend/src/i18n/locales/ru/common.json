@@ -1,0 +1,134 @@
+{
+  "appName": "DreamTeam",
+  "loading": "Загрузка…",
+  "loadFailed": "Не удалось загрузить",
+  "retry": "Повторить",
+  "save": "Сохранить",
+  "saveChanges": "Сохранить изменения",
+  "saved": "Сохранено",
+  "cancel": "Отмена",
+  "confirm": "Подтвердить",
+  "delete": "Удалить",
+  "remove": "Убрать",
+  "edit": "Изменить",
+  "create": "Создать",
+  "add": "Добавить",
+  "close": "Закрыть",
+  "back": "Назад",
+  "next": "Далее",
+  "done": "Готово",
+  "search": "Поиск",
+  "clear": "Очистить",
+  "copy": "Скопировать",
+  "copied": "Скопировано",
+  "download": "Скачать",
+  "upload": "Загрузить",
+  "open": "Открыть",
+  "more": "Ещё",
+  "viewAll": "Смотреть все",
+  "all": "Все",
+  "none": "Нет",
+  "yes": "Да",
+  "no": "Нет",
+  "optional": "(необязательно)",
+  "showPassword": "Показать пароль",
+  "hidePassword": "Скрыть пароль",
+  "skipToContent": "Перейти к содержимому",
+  "you": "Вы",
+  "unassigned": "Без исполнителя",
+  "noDeadline": "Без срока",
+  "comingSoon": {
+    "title": "Этот экран скоро появится",
+    "description": "Раздел «{{section}}» ещё в работе. Навигация, поиск и уведомления уже работают."
+  },
+  "status": {
+    "label": "Статус",
+    "not_done": "Не начата",
+    "in_progress": "В работе",
+    "done": "Готово"
+  },
+  "priority": {
+    "label": "Приоритет",
+    "low": "Низкий",
+    "medium": "Средний",
+    "high": "Высокий"
+  },
+  "role": {
+    "label": "Роль",
+    "member": "Участник",
+    "manager": "Менеджер",
+    "admin": "Администратор"
+  },
+  "health": {
+    "on_track": "По плану",
+    "at_risk": "Есть риски",
+    "off_track": "Отстаёт"
+  },
+  "time": {
+    "justNow": "только что",
+    "today": "Сегодня",
+    "tomorrow": "Завтра",
+    "yesterday": "Вчера",
+    "daysLeft_one": "Остался {{count}} день",
+    "daysLeft_few": "Осталось {{count}} дня",
+    "daysLeft_many": "Осталось {{count}} дней",
+    "daysLeft_other": "Осталось {{count}} дня",
+    "daysOverdue_one": "Просрочено на {{count}} день",
+    "daysOverdue_few": "Просрочено на {{count}} дня",
+    "daysOverdue_many": "Просрочено на {{count}} дней",
+    "daysOverdue_other": "Просрочено на {{count}} дня",
+    "dueToday": "Срок сегодня"
+  },
+  "counts": {
+    "tasks_one": "{{count}} задача",
+    "tasks_few": "{{count}} задачи",
+    "tasks_many": "{{count}} задач",
+    "tasks_other": "{{count}} задачи",
+    "members_one": "{{count}} участник",
+    "members_few": "{{count}} участника",
+    "members_many": "{{count}} участников",
+    "members_other": "{{count}} участника",
+    "projects_one": "{{count}} проект",
+    "projects_few": "{{count}} проекта",
+    "projects_many": "{{count}} проектов",
+    "projects_other": "{{count}} проекта",
+    "files_one": "{{count}} файл",
+    "files_few": "{{count}} файла",
+    "files_many": "{{count}} файлов",
+    "files_other": "{{count}} файла"
+  },
+  "units": {
+    "b": "Б",
+    "kb": "КБ",
+    "mb": "МБ",
+    "gb": "ГБ"
+  },
+  "pagination": {
+    "label": "Страницы",
+    "range": "{{from}}–{{to}} из {{total}}",
+    "page": "{{page}} / {{pages}}",
+    "previous": "Предыдущая страница",
+    "next": "Следующая страница"
+  },
+  "theme": {
+    "label": "Тема",
+    "light": "Светлая",
+    "dark": "Тёмная",
+    "system": "Как в системе",
+    "toggle": "Сменить тему"
+  },
+  "language": {
+    "label": "Язык",
+    "change": "Сменить язык",
+    "saveFailed": "Язык переключён, но сохранить его в профиле не получилось."
+  },
+  "demo": {
+    "badge": "Демо",
+    "banner": "Вы в демо-пространстве. Оно будет удалено через 48 часов.",
+    "signUp": "Создать аккаунт"
+  },
+  "connection": {
+    "offline": "Нет подключения к интернету. Изменения синхронизируются, когда связь восстановится.",
+    "reconnecting": "Восстанавливаем соединение…"
+  }
+}

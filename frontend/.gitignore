@@ -1,0 +1,9 @@
+node_modules/
+dist/
+*.log
+.DS_Store
+# These two hold only the public API base URL (no secrets) and must be committed.
+!.env.development
+!.env.production
+.env.local
+.env.*.local

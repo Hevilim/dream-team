@@ -1,0 +1,53 @@
+{
+  "main": "Main navigation",
+  "dashboard": "Dashboard",
+  "home": "Home",
+  "projects": "Projects",
+  "myTasks": "My tasks",
+  "tasksShort": "Tasks",
+  "teams": "Teams",
+  "portfolio": "Portfolio",
+  "admin": "Admin",
+  "invitations": "Invitations",
+  "settings": "Settings",
+  "search": "Search",
+  "more": "More",
+  "myProjects": "My projects",
+  "noProjects": "No projects yet",
+  "allProjects": "All projects",
+  "newProject": "New project",
+  "collapseSidebar": "Collapse sidebar",
+  "expandSidebar": "Expand sidebar",
+  "searchTrigger": "Search…",
+  "notifications": "Notifications",
+  "userMenu": "Account menu",
+  "profile": "Profile",
+  "logout": "Log out",
+  "loggedOut": "You've been logged out",
+  "sessionExpired": "Your session has expired. Please log in again.",
+  "project": {
+    "tabs": "Project sections",
+    "overview": "Overview",
+    "board": "Board",
+    "files": "Files",
+    "chat": "Chat",
+    "members": "Members",
+    "ai": "AI assistant",
+    "archived": "Archived",
+    "deleted": "This project was deleted"
+  },
+  "settingsTabs": {
+    "label": "Settings sections",
+    "profile": "Profile",
+    "security": "Security",
+    "preferences": "Preferences"
+  },
+  "adminTabs": {
+    "label": "Admin sections",
+    "overview": "Overview",
+    "users": "Users",
+    "projects": "Projects",
+    "logs": "Activity log",
+    "passwordResets": "Password resets"
+  }
+}

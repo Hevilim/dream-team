@@ -1,0 +1,4 @@
+# /etc/cron.d/dreamteam-backup -- nightly encrypted DB + uploads backup (server time is UTC)
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+30 3 * * * root /usr/local/bin/dreamteam-backup >> /var/log/dreamteam-backup.log 2>&1

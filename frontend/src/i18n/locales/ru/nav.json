@@ -1,0 +1,53 @@
+{
+  "main": "Основная навигация",
+  "dashboard": "Главная",
+  "home": "Главная",
+  "projects": "Проекты",
+  "myTasks": "Мои задачи",
+  "tasksShort": "Задачи",
+  "teams": "Команды",
+  "portfolio": "Портфель",
+  "admin": "Админка",
+  "invitations": "Приглашения",
+  "settings": "Настройки",
+  "search": "Поиск",
+  "more": "Ещё",
+  "myProjects": "Мои проекты",
+  "noProjects": "Проектов пока нет",
+  "allProjects": "Все проекты",
+  "newProject": "Новый проект",
+  "collapseSidebar": "Свернуть меню",
+  "expandSidebar": "Развернуть меню",
+  "searchTrigger": "Поиск…",
+  "notifications": "Уведомления",
+  "userMenu": "Меню аккаунта",
+  "profile": "Профиль",
+  "logout": "Выйти",
+  "loggedOut": "Вы вышли из аккаунта",
+  "sessionExpired": "Сессия истекла. Войдите снова.",
+  "project": {
+    "tabs": "Разделы проекта",
+    "overview": "Обзор",
+    "board": "Доска",
+    "files": "Файлы",
+    "chat": "Чат",
+    "members": "Участники",
+    "ai": "ИИ-ассистент",
+    "archived": "В архиве",
+    "deleted": "Этот проект был удалён"
+  },
+  "settingsTabs": {
+    "label": "Разделы настроек",
+    "profile": "Профиль",
+    "security": "Безопасность",
+    "preferences": "Интерфейс"
+  },
+  "adminTabs": {
+    "label": "Разделы админки",
+    "overview": "Обзор",
+    "users": "Пользователи",
+    "projects": "Проекты",
+    "logs": "Журнал действий",
+    "passwordResets": "Сброс паролей"
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "title": "Уведомления",
+  "markAllRead": "Прочитать все",
+  "markRead": "Отметить прочитанным",
+  "unread": "Непрочитанное",
+  "unreadCount_one": "{{count}} непрочитанное уведомление",
+  "unreadCount_few": "{{count}} непрочитанных уведомления",
+  "unreadCount_many": "{{count}} непрочитанных уведомлений",
+  "unreadCount_other": "{{count}} непрочитанного уведомления",
+  "empty": {
+    "title": "Новых уведомлений нет",
+    "text": "Здесь появятся новые задачи, приглашения и напоминания о сроках."
+  },
+  "loadFailed": "Не удалось загрузить уведомления",
+  "toastTitle": "Новое уведомление",
+  "types": {
+    "task_assigned": "Вам назначили задачу <b>{{task}}</b>",
+    "task_updated": "Задача <b>{{task}}</b> изменена",
+    "task_status_changed": "Статус задачи <b>{{task}}</b>: «{{status}}»",
+    "deadline_soon": "Скоро срок: <b>{{task}}</b>",
+    "task_overdue": "Задача просрочена: <b>{{task}}</b>",
+    "team_invitation": "Вас приглашают в команду <b>{{team}}</b>",
+    "invitation_accepted": "<b>{{actor}}</b> теперь в команде <b>{{team}}</b>",
+    "invitation_rejected": "<b>{{actor}}</b> не присоединится к команде <b>{{team}}</b> — приглашение отклонено",
+    "project_added": "Вас добавили в проект <b>{{project}}</b>",
+    "team_removed": "Вас исключили из команды <b>{{team}}</b>"
+  },
+  "details": {
+    "changed": "Изменено: {{fields}}",
+    "hoursLeft_one": "Остался {{count}} час",
+    "hoursLeft_few": "Осталось {{count}} часа",
+    "hoursLeft_many": "Осталось {{count}} часов",
+    "hoursLeft_other": "Осталось {{count}} часа",
+    "lessThanHour": "Осталось меньше часа",
+    "wasDue": "Срок был {{date}}"
+  },
+  "fields": {
+    "title": "название",
+    "description": "описание",
+    "priority": "приоритет",
+    "deadline": "срок",
+    "assignee": "исполнитель",
+    "assignee_id": "исполнитель",
+    "status": "статус",
+    "position": "порядок"
+  }
+}

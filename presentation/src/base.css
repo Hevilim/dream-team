@@ -1,0 +1,8 @@
+@import url('https://fonts.googleapis.com/css2?family=Tomorrow:wght@400;500;600;700&display=block');
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1920px; height: 1080px; background: transparent; overflow: hidden; }
+body { font-family: 'Tomorrow', sans-serif; color: #fff; }
+:root { --y: #ffe94a; --line: #f5df6b; --ink: #2a0845; }
+.y { color: var(--y); text-shadow: 0 0 1px #5a3b00, 2px 2px 0 rgba(60, 30, 0, .55); }
+.card { border: 3px solid var(--line); border-radius: 18px; background: rgba(20, 4, 48, .55); }
+.star { color: var(--y); }

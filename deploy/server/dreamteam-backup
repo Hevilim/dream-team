@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# DreamTeam nightly backup: encrypted pg_dump (-Fc) + encrypted tar of uploads.
+# Output: /srv/dreamteam/backups/dreamteam-db-<UTC ts>.dump.gpg
+#         /srv/dreamteam/backups/dreamteam-uploads-<UTC ts>.tar.gz.gpg
+# Encryption: gpg symmetric AES256, passphrase = BACKUP_PASSPHRASE in /srv/dreamteam/.env
+set -euo pipefail
+umask 077
+
+ENV_FILE=/srv/dreamteam/.env
+BACKUP_DIR=/srv/dreamteam/backups
+UPLOAD_PARENT=/srv/dreamteam
+UPLOAD_NAME=uploads
+DB_NAME=dreamteam
+RETENTION_DAYS=14
+
+log() { echo "$(date -u +%FT%TZ) $*"; }
+
+[[ $EUID -eq 0 ]] || { echo "must run as root" >&2; exit 1; }
+
+PASSPHRASE=$(grep -E '^BACKUP_PASSPHRASE=' "$ENV_FILE" | head -n1 | cut -d= -f2-)
+[[ -n "$PASSPHRASE" ]] || { echo "BACKUP_PASSPHRASE missing in $ENV_FILE" >&2; exit 1; }
+
+# Private throw-away gpg home: no dependency on root's keyring/agent state.
+GNUPGHOME=$(mktemp -d /tmp/dreamteam-gpg.XXXXXX)
+export GNUPGHOME
+cleanup() {
+    gpgconf --kill gpg-agent >/dev/null 2>&1 || true
+    [[ "$GNUPGHOME" == /tmp/dreamteam-gpg.* ]] && rm -rf -- "$GNUPGHOME"
+    find /srv/dreamteam/backups -maxdepth 1 -type f -name 'dreamteam-*.partial' -delete
+}
+trap cleanup EXIT
+
+encrypt_to() {  # stdin -> encrypted file $1
+    gpg --batch --yes --quiet --pinentry-mode loopback --passphrase-fd 3 \
+        --symmetric --cipher-algo AES256 -o "$1" 3<<<"$PASSPHRASE"
+}
+decrypt_from() {  # encrypted file $1 -> stdout
+    gpg --batch --quiet --pinentry-mode loopback --passphrase-fd 3 \
+        --decrypt "$1" 3<<<"$PASSPHRASE"
+}
+
+install -d -m 700 -o root -g root "$BACKUP_DIR"
+TS=$(date -u +%Y%m%dT%H%M%SZ)
+DB_FILE="$BACKUP_DIR/dreamteam-db-$TS.dump.gpg"
+UP_FILE="$BACKUP_DIR/dreamteam-uploads-$TS.tar.gz.gpg"
+
+log "backup start"
+
+runuser -u postgres -- pg_dump -Fc "$DB_NAME" | encrypt_to "$DB_FILE.partial"
+# Verify: must decrypt and be a readable pg_dump archive.
+decrypt_from "$DB_FILE.partial" | pg_restore --list >/dev/null
+mv "$DB_FILE.partial" "$DB_FILE"
+log "db      ok $(stat -c %s "$DB_FILE") bytes $DB_FILE"
+
+tar -C "$UPLOAD_PARENT" -czf - "$UPLOAD_NAME" | encrypt_to "$UP_FILE.partial"
+decrypt_from "$UP_FILE.partial" | tar -tzf - >/dev/null
+mv "$UP_FILE.partial" "$UP_FILE"
+log "uploads ok $(stat -c %s "$UP_FILE") bytes $UP_FILE"
+
+# Retention
+find /srv/dreamteam/backups -maxdepth 1 -type f -name 'dreamteam-*.gpg' -mtime +"$RETENTION_DAYS" -print -delete \
+    | sed "s/^/$(date -u +%FT%TZ) pruned /"
+
+log "backup done"

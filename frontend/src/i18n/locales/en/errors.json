@@ -1,0 +1,107 @@
+{
+  "codes": {
+    "validation_error": "Some fields need attention. Check the form and try again.",
+    "invalid_credentials": "Wrong email, username or password.",
+    "not_authenticated": "Please log in to continue.",
+    "token_expired": "Your session has expired. Please log in again.",
+    "account_disabled": "This account has been deactivated. Contact your administrator.",
+    "forbidden": "You don't have permission to do this.",
+    "not_found": "We couldn't find that. It may have been deleted, or you don't have access.",
+    "conflict": "This conflicts with the current state. Refresh the page and try again.",
+    "email_taken": "This email is already registered.",
+    "username_taken": "This username is already taken.",
+    "too_many_attempts": "Too many failed attempts. Wait 15 minutes and try again.",
+    "rate_limited": "Too many requests. Wait a moment and try again.",
+    "file_too_large": "The file is too large. The limit is 25 MB.",
+    "file_type_not_allowed": "This file type isn't allowed.",
+    "ai_limit_reached": "The AI request limit for today has been reached. Try again tomorrow.",
+    "ai_unavailable": "The AI assistant is unavailable right now. Try again in a minute.",
+    "internal_error": "Something went wrong on our side. Please try again.",
+    "already_member": "This person is already a member of the team.",
+    "already_invited": "This person has already been invited.",
+    "last_manager": "There must be at least one manager. Make someone else a manager first.",
+    "demo_restricted": "This isn't available in the demo. Create an account to use it.",
+    "invalid_token": "This link is invalid or has expired. Request a new one.",
+    "bad_request": "The request couldn't be processed. Check the data and try again.",
+    "method_not_allowed": "This action isn't supported.",
+    "network_error": "No connection to the server. Check your internet and try again.",
+    "aborted": "The request was cancelled.",
+    "unknown": "Something went wrong. Please try again."
+  },
+  "fields": {
+    "required": "This field is required.",
+    "invalid_email": "Enter a valid email address.",
+    "too_short": "This is too short.",
+    "too_long": "This is too long.",
+    "invalid_format": "The format isn't valid.",
+    "weak_password": "Use at least 8 characters, with a letter and a digit.",
+    "deadline_before_start": "The deadline can't be earlier than the start date.",
+    "invalid_value": "This value isn't valid.",
+    "email_taken": "This email is already registered.",
+    "username_taken": "This username is already taken.",
+    "passwords_mismatch": "The passwords don't match."
+  },
+  "fieldSpecific": {
+    "username": {
+      "too_short": "Use at least 3 characters.",
+      "too_long": "Use no more than 30 characters.",
+      "invalid_format": "Only letters, digits, dots and underscores."
+    },
+    "password": {
+      "too_short": "Use at least 8 characters.",
+      "too_long": "Use no more than 128 characters."
+    },
+    "new_password": {
+      "too_short": "Use at least 8 characters.",
+      "too_long": "Use no more than 128 characters."
+    },
+    "current_password": {
+      "invalid_value": "The current password is wrong."
+    },
+    "name": {
+      "too_short": "Use at least 2 characters.",
+      "too_long": "Use no more than 120 characters."
+    },
+    "title": {
+      "too_long": "Use no more than 200 characters."
+    },
+    "body": {
+      "too_long": "A message can be up to 4,000 characters."
+    },
+    "brief": {
+      "too_short": "Describe the project in at least 20 characters.",
+      "too_long": "The brief can be up to 6,000 characters."
+    },
+    "assignee_id": {
+      "invalid_value": "This person doesn't have access to the project."
+    },
+    "token": {
+      "invalid_value": "This reset link is invalid or has expired. Request a new one."
+    },
+    "file": {
+      "too_long": "The file is too large."
+    }
+  },
+  "pages": {
+    "forbidden": {
+      "code": "403",
+      "title": "You don't have access to this page",
+      "text": "This section is for other roles. If you think that's a mistake, ask your administrator.",
+      "action": "Go to dashboard"
+    },
+    "notFound": {
+      "code": "404",
+      "title": "Page not found",
+      "text": "The link may be broken, or the page was deleted or isn't shared with you.",
+      "action": "Go to dashboard",
+      "actionGuest": "Go to home page"
+    },
+    "serverError": {
+      "code": "500",
+      "title": "Something went wrong",
+      "text": "An unexpected error occurred. Your data is safe — reload the page and try again.",
+      "action": "Reload the page",
+      "secondary": "Go to home page"
+    }
+  }
+}

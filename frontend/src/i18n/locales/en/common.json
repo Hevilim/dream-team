@@ -1,0 +1,122 @@
+{
+  "appName": "DreamTeam",
+  "loading": "Loading…",
+  "loadFailed": "Couldn't load this",
+  "retry": "Try again",
+  "save": "Save",
+  "saveChanges": "Save changes",
+  "saved": "Saved",
+  "cancel": "Cancel",
+  "confirm": "Confirm",
+  "delete": "Delete",
+  "remove": "Remove",
+  "edit": "Edit",
+  "create": "Create",
+  "add": "Add",
+  "close": "Close",
+  "back": "Back",
+  "next": "Next",
+  "done": "Done",
+  "search": "Search",
+  "clear": "Clear",
+  "copy": "Copy",
+  "copied": "Copied",
+  "download": "Download",
+  "upload": "Upload",
+  "open": "Open",
+  "more": "More",
+  "viewAll": "View all",
+  "all": "All",
+  "none": "None",
+  "yes": "Yes",
+  "no": "No",
+  "optional": "(optional)",
+  "showPassword": "Show password",
+  "hidePassword": "Hide password",
+  "skipToContent": "Skip to content",
+  "you": "You",
+  "unassigned": "Unassigned",
+  "noDeadline": "No deadline",
+  "comingSoon": {
+    "title": "This screen is on its way",
+    "description": "The section “{{section}}” is being built. Navigation, search and notifications already work."
+  },
+  "status": {
+    "label": "Status",
+    "not_done": "Not done",
+    "in_progress": "In progress",
+    "done": "Done"
+  },
+  "priority": {
+    "label": "Priority",
+    "low": "Low",
+    "medium": "Medium",
+    "high": "High"
+  },
+  "role": {
+    "label": "Role",
+    "member": "Member",
+    "manager": "Manager",
+    "admin": "Administrator"
+  },
+  "health": {
+    "on_track": "On track",
+    "at_risk": "At risk",
+    "off_track": "Off track"
+  },
+  "time": {
+    "justNow": "just now",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "yesterday": "Yesterday",
+    "daysLeft_one": "{{count}} day left",
+    "daysLeft_other": "{{count}} days left",
+    "daysOverdue_one": "{{count}} day overdue",
+    "daysOverdue_other": "{{count}} days overdue",
+    "dueToday": "Due today"
+  },
+  "counts": {
+    "tasks_one": "{{count}} task",
+    "tasks_other": "{{count}} tasks",
+    "members_one": "{{count}} member",
+    "members_other": "{{count}} members",
+    "projects_one": "{{count}} project",
+    "projects_other": "{{count}} projects",
+    "files_one": "{{count}} file",
+    "files_other": "{{count}} files"
+  },
+  "units": {
+    "b": "B",
+    "kb": "KB",
+    "mb": "MB",
+    "gb": "GB"
+  },
+  "pagination": {
+    "label": "Pagination",
+    "range": "{{from}}–{{to}} of {{total}}",
+    "page": "{{page}} / {{pages}}",
+    "previous": "Previous page",
+    "next": "Next page"
+  },
+  "theme": {
+    "label": "Theme",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System",
+    "toggle": "Switch theme"
+  },
+  "language": {
+    "label": "Language",
+    "change": "Change language",
+    "saveFailed": "The language was switched, but we couldn't save it to your profile."
+  },
+  "demo": {
+    "badge": "Demo",
+    "banner": "You're in a demo workspace. It is deleted after 48 hours.",
+    "signUp": "Create an account"
+  },
+  "connection": {
+    "offline": "You're offline. Changes will sync when the connection is back.",
+    "reconnecting": "Reconnecting…"
+  }
+}

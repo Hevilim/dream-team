@@ -1,0 +1,116 @@
+{
+  "meta": {
+    "title": "DreamTeam — project management for student teams",
+    "description": "A shared workspace for student group projects: a kanban board, team progress, files, chat and an AI planner. English, Russian and Kazakh."
+  },
+  "nav": {
+    "features": "Features",
+    "login": "Log in",
+    "signup": "Sign up",
+    "openApp": "Open the app"
+  },
+  "hero": {
+    "eyebrow": "For student project teams",
+    "title": "Group projects, minus the chaos",
+    "subtitle": "DreamTeam keeps a team project in one place: split the work on a board, see who is doing what, and keep files and chat right next to the tasks.",
+    "demo": "Try the demo — no sign-up",
+    "signup": "Create an account",
+    "note": "The demo opens a ready-made workspace with sample projects. Nothing to install."
+  },
+  "visual": {
+    "alt": "A sample DreamTeam project: a board with three columns and a team progress card",
+    "project": "Mobile app · coursework",
+    "progressTitle": "Team progress",
+    "tasksDone": "{{done}} of {{total}} tasks done",
+    "daysLeft": "12 days until the deadline",
+    "tasks": {
+      "t1": "Interview five users",
+      "t2": "Design the onboarding screens",
+      "t3": "Set up the database",
+      "t4": "Write the API for tasks",
+      "t5": "Prepare the defence slides",
+      "t6": "Choose the tech stack"
+    },
+    "people": {
+      "p1": "Aruzhan",
+      "p2": "Timur",
+      "p3": "Dana",
+      "p4": "Alibek"
+    },
+    "due": {
+      "d1": "Dec 12",
+      "d2": "Dec 14",
+      "d3": "Dec 18"
+    }
+  },
+  "features": {
+    "title": "Everything a team project needs — and nothing it doesn't",
+    "board": {
+      "label": "Board",
+      "title": "Three columns, no confusion",
+      "text": "Every task has an owner, a priority and a deadline. Drag a card from “Not done” to “In progress” to “Done” — the whole team sees it move in real time.",
+      "points": {
+        "a": "Managers create and assign tasks",
+        "b": "Members update the status of their own tasks",
+        "c": "Overdue tasks are highlighted"
+      }
+    },
+    "progress": {
+      "label": "Progress",
+      "title": "See who is carrying the project",
+      "text": "The dashboard shows the share of completed tasks for the whole team and for each member, so the workload is visible long before the deadline — not the night before.",
+      "points": {
+        "a": "Overall and per-member progress",
+        "b": "Upcoming deadlines in one list",
+        "c": "A portfolio view across projects for managers"
+      },
+      "legendExpected": "expected by today"
+    },
+    "together": {
+      "label": "Files and chat",
+      "title": "Files and conversations stay with the project",
+      "text": "Upload the report draft, the slides and the dataset to the project, and discuss them in the project chat. No more hunting through three messengers for the latest version.",
+      "points": {
+        "a": "Shared project files, up to 25 MB each",
+        "b": "Real-time project chat",
+        "c": "Notifications about assignments and deadlines"
+      },
+      "sampleFile1": "Report_draft_v3.docx",
+      "sampleFile2": "Defence_slides.pptx",
+      "sampleMsg1": "Uploaded the new draft, check section 2",
+      "sampleMsg2": "Looks good! I'll finish the diagrams tonight"
+    },
+    "ai": {
+      "label": "AI",
+      "title": "An AI planner that knows your project",
+      "text": "Describe the assignment in a paragraph and get a draft plan: tasks, deadlines and a fair split between teammates. You review and edit it before anything is saved. The assistant also answers questions about the project and summarises long chat threads.",
+      "points": {
+        "a": "Draft a task plan from a short brief",
+        "b": "Ask “what is overdue?” in plain language",
+        "c": "Project status report with risks"
+      },
+      "sampleBrief": "We need to build a mobile app for the campus library in six weeks, four people.",
+      "samplePlan": "Draft plan: 12 tasks, balanced across 4 people",
+      "sampleNote": "The plan is a suggestion — your team decides."
+    },
+    "languages": {
+      "label": "Languages",
+      "title": "English, Russian and Kazakh",
+      "text": "Every screen, notification and error message is available in three languages. Each teammate picks their own, and switching takes one click.",
+      "try": "Try it now:"
+    }
+  },
+  "cta": {
+    "title": "See it with sample data first",
+    "text": "The demo creates a private sandbox with two projects, a team and a dozen tasks. It is deleted automatically after 48 hours.",
+    "demo": "Try the demo",
+    "signup": "Create an account"
+  },
+  "footer": {
+    "tagline": "Project management for student teams.",
+    "project": "A university final exam project.",
+    "product": "Product",
+    "account": "Account",
+    "rights": "© {{year}} DreamTeam"
+  }
+}

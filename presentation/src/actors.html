@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="base.css">
+<style>
+.wrap { position: absolute; left: 70px; right: 70px; top: 300px; bottom: 60px; display: grid; grid-template-columns: 0.78fr 1.1fr 1.1fr 1fr; gap: 34px; }
+.card { padding: 26px 26px 22px; position: relative; }
+h2 { font-size: 40px; font-weight: 700; margin-bottom: 4px; }
+.sub { font-size: 21px; font-weight: 500; color: #d9c8ff; margin-bottom: 18px; min-height: 26px; }
+ul { list-style: none; }
+li { font-size: 25px; font-weight: 600; line-height: 1.22; padding-left: 34px; position: relative; margin-bottom: 11px; }
+li::before { content: '★'; position: absolute; left: 0; top: -1px; color: var(--y); font-size: 22px; }
+.arrow { position: absolute; right: -31px; top: 34px; font-size: 34px; color: var(--y); font-weight: 700; z-index: 2; }
+</style>
+<div class="wrap">
+  <div class="card"><h2 class="y">Guest</h2><div class="sub">not logged in</div>
+    <ul><li>Register</li><li>Log in</li><li>Choose language: EN / RU / KZ</li><li>Open the demo workspace</li></ul><span class="arrow">›</span></div>
+  <div class="card"><h2 class="y">Team Member</h2><div class="sub">every registered user</div>
+    <ul><li>Create projects and teams</li><li>Accept or reject invitations</li><li>Move own tasks on the Kanban board</li><li>Upload and download files</li><li>Chat with the team</li><li>Get notifications, search</li><li>Ask the AI assistant</li><li>Edit profile, change password</li></ul><span class="arrow">›</span></div>
+  <div class="card"><h2 class="y">Project Manager</h2><div class="sub">+ everything a member can do</div>
+    <ul><li>Edit and delete own projects</li><li>Invite and remove members</li><li>Assign teams to projects</li><li>Create, assign, edit, delete tasks</li><li>Watch the dashboard and each member's progress</li><li>Plan tasks and get a risk report with AI</li><li>See all projects in Portfolio</li></ul><span class="arrow">›</span></div>
+  <div class="card"><h2 class="y">Administrator</h2><div class="sub">+ full access</div>
+    <ul><li>Create, edit, deactivate, delete users</li><li>Change user roles</li><li>Edit or delete any project</li><li>View and filter activity logs</li><li>System dashboard</li><li>Reset passwords</li></ul></div>
+</div>

@@ -1,0 +1,43 @@
+{
+  "title": "Хабарландырулар",
+  "markAllRead": "Барлығын оқылды деу",
+  "markRead": "Оқылды деп белгілеу",
+  "unread": "Оқылмаған",
+  "unreadCount_one": "{{count}} оқылмаған хабарландыру",
+  "unreadCount_other": "{{count}} оқылмаған хабарландыру",
+  "empty": {
+    "title": "Жаңа хабарландыру жоқ",
+    "text": "Жаңа тапсырмалар, шақырулар және мерзім туралы ескертулер осында шығады."
+  },
+  "loadFailed": "Хабарландыруларды жүктеу мүмкін болмады",
+  "toastTitle": "Жаңа хабарландыру",
+  "types": {
+    "task_assigned": "Сізге жаңа тапсырма берілді: <b>{{task}}</b>",
+    "task_updated": "<b>{{task}}</b> тапсырмасы өзгертілді",
+    "task_status_changed": "<b>{{task}}</b> тапсырмасының күйі: «{{status}}»",
+    "deadline_soon": "Мерзімі таяп қалды: <b>{{task}}</b>",
+    "task_overdue": "Мерзімі өтіп кетті: <b>{{task}}</b>",
+    "team_invitation": "Сізді <b>{{team}}</b> командасына шақырды",
+    "invitation_accepted": "<b>{{actor}}</b> <b>{{team}}</b> командасына қосылды",
+    "invitation_rejected": "<b>{{actor}}</b> <b>{{team}}</b> командасына шақырудан бас тартты",
+    "project_added": "Сізді <b>{{project}}</b> жобасына қосты",
+    "team_removed": "Сізді <b>{{team}}</b> командасынан шығарды"
+  },
+  "details": {
+    "changed": "Өзгергені: {{fields}}",
+    "hoursLeft_one": "{{count}} сағат қалды",
+    "hoursLeft_other": "{{count}} сағат қалды",
+    "lessThanHour": "Бір сағатқа жетпейтін уақыт қалды",
+    "wasDue": "Мерзімі {{date}} болған"
+  },
+  "fields": {
+    "title": "атауы",
+    "description": "сипаттамасы",
+    "priority": "басымдығы",
+    "deadline": "мерзімі",
+    "assignee": "орындаушысы",
+    "assignee_id": "орындаушысы",
+    "status": "күйі",
+    "position": "реті"
+  }
+}

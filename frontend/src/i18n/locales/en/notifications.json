@@ -1,0 +1,43 @@
+{
+  "title": "Notifications",
+  "markAllRead": "Mark all as read",
+  "markRead": "Mark as read",
+  "unread": "Unread",
+  "unreadCount_one": "{{count}} unread notification",
+  "unreadCount_other": "{{count}} unread notifications",
+  "empty": {
+    "title": "You're all caught up",
+    "text": "New assignments, invitations and approaching deadlines will appear here."
+  },
+  "loadFailed": "Couldn't load notifications",
+  "toastTitle": "New notification",
+  "types": {
+    "task_assigned": "New task for you: <b>{{task}}</b>",
+    "task_updated": "Task updated: <b>{{task}}</b>",
+    "task_status_changed": "<b>{{task}}</b> moved to “{{status}}”",
+    "deadline_soon": "Due soon: <b>{{task}}</b>",
+    "task_overdue": "Overdue: <b>{{task}}</b>",
+    "team_invitation": "You're invited to join the team <b>{{team}}</b>",
+    "invitation_accepted": "<b>{{actor}}</b> joined the team <b>{{team}}</b>",
+    "invitation_rejected": "<b>{{actor}}</b> declined the invitation to <b>{{team}}</b>",
+    "project_added": "You were added to the project <b>{{project}}</b>",
+    "team_removed": "You were removed from the team <b>{{team}}</b>"
+  },
+  "details": {
+    "changed": "Changed: {{fields}}",
+    "hoursLeft_one": "{{count}} hour left",
+    "hoursLeft_other": "{{count}} hours left",
+    "lessThanHour": "Less than an hour left",
+    "wasDue": "Was due {{date}}"
+  },
+  "fields": {
+    "title": "title",
+    "description": "description",
+    "priority": "priority",
+    "deadline": "deadline",
+    "assignee": "assignee",
+    "assignee_id": "assignee",
+    "status": "status",
+    "position": "position"
+  }
+}

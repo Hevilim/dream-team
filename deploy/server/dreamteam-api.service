@@ -1,0 +1,32 @@
+[Unit]
+Description=DreamTeam API (FastAPI / uvicorn)
+After=network-online.target postgresql.service
+Wants=network-online.target postgresql.service
+
+[Service]
+Type=simple
+User=dreamteam
+Group=dreamteam
+WorkingDirectory=/srv/dreamteam/app/backend
+EnvironmentFile=/srv/dreamteam/.env
+ExecStart=/srv/dreamteam/venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8100 --proxy-headers --forwarded-allow-ips 127.0.0.1
+Restart=always
+RestartSec=3
+LimitNOFILE=65535
+
+# Hardening
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+ReadWritePaths=/srv/dreamteam/uploads
+
+[Install]
+WantedBy=multi-user.target

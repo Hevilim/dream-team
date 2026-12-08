@@ -1,0 +1,122 @@
+{
+  "appName": "DreamTeam",
+  "loading": "Жүктелуде…",
+  "loadFailed": "Жүктеу мүмкін болмады",
+  "retry": "Қайталау",
+  "save": "Сақтау",
+  "saveChanges": "Өзгерістерді сақтау",
+  "saved": "Сақталды",
+  "cancel": "Бас тарту",
+  "confirm": "Растау",
+  "delete": "Жою",
+  "remove": "Алып тастау",
+  "edit": "Өзгерту",
+  "create": "Құру",
+  "add": "Қосу",
+  "close": "Жабу",
+  "back": "Артқа",
+  "next": "Әрі қарай",
+  "done": "Дайын",
+  "search": "Іздеу",
+  "clear": "Тазалау",
+  "copy": "Көшіру",
+  "copied": "Көшірілді",
+  "download": "Жүктеп алу",
+  "upload": "Жүктеу",
+  "open": "Ашу",
+  "more": "Тағы",
+  "viewAll": "Барлығын көру",
+  "all": "Барлығы",
+  "none": "Жоқ",
+  "yes": "Иә",
+  "no": "Жоқ",
+  "optional": "(міндетті емес)",
+  "showPassword": "Құпиясөзді көрсету",
+  "hidePassword": "Құпиясөзді жасыру",
+  "skipToContent": "Мазмұнға өту",
+  "you": "Сіз",
+  "unassigned": "Орындаушы жоқ",
+  "noDeadline": "Мерзімсіз",
+  "comingSoon": {
+    "title": "Бұл экран жақында қосылады",
+    "description": "«{{section}}» бөлімі әзірленіп жатыр. Навигация, іздеу және хабарландырулар қазірдің өзінде жұмыс істейді."
+  },
+  "status": {
+    "label": "Күйі",
+    "not_done": "Басталмаған",
+    "in_progress": "Орындалуда",
+    "done": "Дайын"
+  },
+  "priority": {
+    "label": "Басымдық",
+    "low": "Төмен",
+    "medium": "Орташа",
+    "high": "Жоғары"
+  },
+  "role": {
+    "label": "Рөл",
+    "member": "Қатысушы",
+    "manager": "Менеджер",
+    "admin": "Әкімші"
+  },
+  "health": {
+    "on_track": "Кестеге сай",
+    "at_risk": "Тәуекел бар",
+    "off_track": "Артта қалып тұр"
+  },
+  "time": {
+    "justNow": "жаңа ғана",
+    "today": "Бүгін",
+    "tomorrow": "Ертең",
+    "yesterday": "Кеше",
+    "daysLeft_one": "{{count}} күн қалды",
+    "daysLeft_other": "{{count}} күн қалды",
+    "daysOverdue_one": "{{count}} күнге кешікті",
+    "daysOverdue_other": "{{count}} күнге кешікті",
+    "dueToday": "Мерзімі бүгін"
+  },
+  "counts": {
+    "tasks_one": "{{count}} тапсырма",
+    "tasks_other": "{{count}} тапсырма",
+    "members_one": "{{count}} қатысушы",
+    "members_other": "{{count}} қатысушы",
+    "projects_one": "{{count}} жоба",
+    "projects_other": "{{count}} жоба",
+    "files_one": "{{count}} файл",
+    "files_other": "{{count}} файл"
+  },
+  "units": {
+    "b": "Б",
+    "kb": "КБ",
+    "mb": "МБ",
+    "gb": "ГБ"
+  },
+  "pagination": {
+    "label": "Беттер",
+    "range": "{{from}}–{{to}} / {{total}}",
+    "page": "{{page}} / {{pages}}",
+    "previous": "Алдыңғы бет",
+    "next": "Келесі бет"
+  },
+  "theme": {
+    "label": "Тақырып",
+    "light": "Ашық",
+    "dark": "Қараңғы",
+    "system": "Жүйедегідей",
+    "toggle": "Тақырыпты ауыстыру"
+  },
+  "language": {
+    "label": "Тіл",
+    "change": "Тілді ауыстыру",
+    "saveFailed": "Тіл ауыстырылды, бірақ оны профильге сақтау мүмкін болмады."
+  },
+  "demo": {
+    "badge": "Демо",
+    "banner": "Сіз демо кеңістіктесіз. Ол 48 сағаттан кейін жойылады.",
+    "signUp": "Аккаунт құру"
+  },
+  "connection": {
+    "offline": "Интернет байланысы жоқ. Байланыс қалпына келгенде өзгерістер синхрондалады.",
+    "reconnecting": "Байланыс қалпына келтірілуде…"
+  }
+}
