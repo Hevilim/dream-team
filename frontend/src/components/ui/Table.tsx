@@ -77,7 +77,9 @@ export function Table<T>({
   return (
     <div className={className}>
       {/* Desktop */}
-      <div className="border-line bg-surface hidden overflow-x-auto rounded-xl border md:block">
+      {/* `relative`: keeps absolutely positioned bits of scrolled-away cells (sr-only labels)
+          inside this scroller, otherwise they widen the whole page. */}
+      <div className="border-line bg-surface relative hidden overflow-x-auto rounded-xl border md:block">
         <table aria-label={label} className="w-full border-collapse text-left text-sm">
           <thead>
             <tr className="border-line border-b">

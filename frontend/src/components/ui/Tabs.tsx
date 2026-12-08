@@ -100,7 +100,7 @@ export function Segmented<T extends string>({
           aria-checked={opt.value === value}
           onClick={() => onValueChange(opt.value)}
           className={cn(
-            'text-muted inline-flex h-7 items-center gap-1.5 rounded-[6px] px-2.5 text-[13px] font-medium transition-colors duration-150 pointer-coarse:h-10 [&>svg]:size-4',
+            'text-muted inline-flex h-7 items-center gap-1.5 rounded-[6px] px-2.5 text-[13px] font-medium whitespace-nowrap transition-colors duration-150 pointer-coarse:h-10 [&>svg]:size-4',
             opt.value === value ? 'bg-surface text-ink shadow-xs' : 'hover:text-ink',
           )}
         >

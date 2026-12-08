@@ -141,7 +141,7 @@ export default function ProjectBoardPage() {
               shown={tasks.length}
               total={allTasks.length}
             />
-            <div className="flex shrink-0 items-center justify-between gap-2">
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
               <Segmented<BoardView>
                 label={t('board:view.label')}
                 value={state.view}

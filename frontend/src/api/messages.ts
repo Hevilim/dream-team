@@ -53,10 +53,10 @@ export function removeMessageFromCache(qc: QueryClient, projectId: ID, messageId
 
 /** Project chat history; `fetchNextPage()` loads older messages. New ones arrive over WebSocket. */
 export function useProjectMessages(projectId: ID | undefined) {
-  return useInfiniteQuery({
+  return useInfiniteQuery<Message[], Error, MessagesData, readonly unknown[], ID | undefined>({
     queryKey: qk.projects.messages(projectId ?? ''),
     queryFn: ({ pageParam }) => messagesApi.list(projectId as ID, { before: pageParam }),
-    initialPageParam: undefined as ID | undefined,
+    initialPageParam: undefined,
     getNextPageParam: (lastPage) =>
       lastPage.length >= MESSAGES_PAGE_SIZE ? lastPage[0]?.id : undefined,
     enabled: Boolean(projectId),

@@ -86,17 +86,20 @@ export function NotFoundPage({ standalone }: { standalone?: boolean }) {
 export function ServerErrorPage({
   standalone,
   onRetry,
+  offline,
 }: {
   standalone?: boolean;
   onRetry?: () => void;
+  /** The request never reached the server: say so instead of blaming a "500". */
+  offline?: boolean;
 }) {
   const { t } = useTranslation();
   return (
     <StatusScreen
       standalone={standalone}
-      code={t('errors:pages.serverError.code')}
+      code={offline ? '' : t('errors:pages.serverError.code')}
       title={t('errors:pages.serverError.title')}
-      text={t('errors:pages.serverError.text')}
+      text={offline ? t('errors:codes.network_error') : t('errors:pages.serverError.text')}
       actions={
         <>
           <Button variant="primary" onClick={onRetry ?? (() => window.location.reload())}>
@@ -121,7 +124,7 @@ export function QueryErrorPage({ error, onRetry }: { error: unknown; onRetry?: (
     if (error.status === 404 || error.status === 422) return <NotFoundPage />;
     if (error.status === 403) return <ForbiddenPage />;
   }
-  return <ServerErrorPage onRetry={onRetry} />;
+  return <ServerErrorPage onRetry={onRetry} offline={isApiError(error) && error.isNetwork} />;
 }
 
 /** A lazy route chunk could not be downloaded: the network is the problem, not the app. */

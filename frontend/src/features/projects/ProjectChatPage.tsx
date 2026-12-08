@@ -10,7 +10,6 @@ import {
   useSendMessage,
   useSummarizeChat,
   type Message,
-  type MessagesData,
 } from '@/api';
 import {
   AvatarStack,
@@ -89,7 +88,7 @@ export default function ProjectChatPage() {
   const initialised = useRef(false);
 
   const messages = useMemo(
-    () => flattenMessages(query.data as MessagesData | undefined),
+    () => flattenMessages(query.data),
     [query.data],
   );
   const timeline = useMemo(

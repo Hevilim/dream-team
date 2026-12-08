@@ -25,9 +25,25 @@ interface AuthState {
   syncFromStorage: () => void;
 }
 
+/** Stored data can be stale or hand-edited: anything that is not a session is "logged out". */
 function read(): PersistedAuth | null {
-  const data = storage.getJSON<PersistedAuth>(STORAGE_KEYS.auth);
-  return data && data.accessToken && data.refreshToken ? data : null;
+  const data = storage.getJSON<Partial<PersistedAuth>>(STORAGE_KEYS.auth);
+  if (!data || typeof data !== 'object') return null;
+  const { accessToken, refreshToken, expiresAt, user } = data;
+  if (typeof accessToken !== 'string' || !accessToken) return null;
+  if (typeof refreshToken !== 'string' || !refreshToken) return null;
+  const validUser =
+    user &&
+    typeof user === 'object' &&
+    typeof user.id === 'string' &&
+    typeof user.username === 'string';
+  return {
+    accessToken,
+    refreshToken,
+    expiresAt: typeof expiresAt === 'number' ? expiresAt : 0,
+    // Without a usable cached user the app shows the splash and refetches `/users/me`.
+    user: validUser ? user : null,
+  };
 }
 
 function persist(state: Pick<AuthState, 'accessToken' | 'refreshToken' | 'expiresAt' | 'user'>) {

@@ -149,8 +149,9 @@ export function TaskListView({ tasks, state, onOpenTask }: TaskListViewProps) {
 
   return (
     <>
-      <div className="mb-3 flex items-center gap-2 md:hidden">
+      <div className="mb-3 flex flex-wrap items-center gap-2 md:hidden">
         <Select<SortKey>
+          className="min-w-0 flex-1 basis-40"
           value={sort}
           onValueChange={(key) => setSort(key, dir)}
           aria-label={t('board:list.sortBy')}

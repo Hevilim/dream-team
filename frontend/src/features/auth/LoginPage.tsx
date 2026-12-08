@@ -66,10 +66,7 @@ export default function LoginPage() {
           name="password"
           error={errors.password?.message}
           labelAction={
-            <Link
-              to={routes.forgotPassword}
-              className="link rounded-sm text-[13px]"
-            >
+            <Link to={routes.forgotPassword} className="link rounded-sm text-[13px]">
               {t('auth:forgotLink')}
             </Link>
           }
@@ -94,10 +91,7 @@ export default function LoginPage() {
 
       <p className="text-muted mt-8 text-center text-sm">
         {t('auth:login.noAccount')}{' '}
-        <Link
-          to={routes.register}
-          className="link rounded-sm"
-        >
+        <Link to={routes.register} className="link rounded-sm">
           {t('auth:login.createAccount')}
         </Link>
       </p>

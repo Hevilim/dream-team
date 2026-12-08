@@ -26,10 +26,9 @@ export function DemoButton({ long, variant = 'secondary', leftIcon, ...rest }: D
       onClick={() =>
         // The route guard redirects (and unmounts this button) once the session is stored,
         // so the promise is used: per-call `mutate` callbacks would be dropped.
-        void demo.mutateAsync(currentLanguage()).then(
-          () => void toast.success(t('auth:demo.success')),
-          toastError,
-        )
+        void demo
+          .mutateAsync(currentLanguage())
+          .then(() => void toast.success(t('auth:demo.success')), toastError)
       }
       {...rest}
     >

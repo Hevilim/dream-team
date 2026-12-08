@@ -19,6 +19,7 @@
     "internal_error": "Something went wrong on our side. Please try again.",
     "already_member": "This person is already a member of the team.",
     "already_invited": "This person has already been invited.",
+    "already_assigned": "This team is already assigned to the project.",
     "last_manager": "There must be at least one manager. Make someone else a manager first.",
     "demo_restricted": "This isn't available in the demo. Create an account to use it.",
     "invalid_token": "This link is invalid or has expired. Request a new one.",

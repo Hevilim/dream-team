@@ -20,6 +20,12 @@ export function Pagination({ page, pageSize, total, onPageChange, className }: P
   if (total === 0) return null;
   const from = (page - 1) * pageSize + 1;
   const to = Math.min(total, page * pageSize);
+  // The pager sits under the list: after switching, show the new page from its first row
+  // instead of leaving the reader at the bottom (long card lists on phones).
+  const go = (next: number) => {
+    onPageChange(next);
+    window.scrollTo({ top: 0 });
+  };
   return (
     <nav
       aria-label={t('common:pagination.label')}
@@ -39,7 +45,7 @@ export function Pagination({ page, pageSize, total, onPageChange, className }: P
           label={t('common:pagination.previous')}
           icon={<ChevronLeft />}
           disabled={page <= 1}
-          onClick={() => onPageChange(page - 1)}
+          onClick={() => go(page - 1)}
         />
         <span className="tabular min-w-14 text-center" aria-current="page">
           {t('common:pagination.page', { page, pages })}
@@ -50,7 +56,7 @@ export function Pagination({ page, pageSize, total, onPageChange, className }: P
           label={t('common:pagination.next')}
           icon={<ChevronRight />}
           disabled={page >= pages}
-          onClick={() => onPageChange(page + 1)}
+          onClick={() => go(page + 1)}
         />
       </div>
     </nav>
