@@ -7,6 +7,7 @@ import {
   MailPlus,
   MessageSquareText,
   PencilLine,
+  Trophy,
   UserCheck,
   UserMinus,
   UserPlus,
@@ -35,6 +36,7 @@ export const NOTIFICATION_STYLE: Record<NotificationType, { icon: LucideIcon; to
   team_removed: { icon: UserMinus, tone: 'danger' },
   task_comment: { icon: MessageSquareText, tone: 'neutral' },
   mention: { icon: AtSign, tone: 'brand' },
+  achievement_unlocked: { icon: Trophy, tone: 'success' },
 };
 
 /** Where a click on the notification leads. */

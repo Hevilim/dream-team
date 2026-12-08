@@ -38,20 +38,13 @@ export const routes = {
   settings: (tab: SettingsTab = 'profile') => `/app/settings/${tab}`,
   portfolio: '/app/portfolio',
   admin: (tab: AdminTab = 'overview') => `/app/admin/${tab}`,
-  /** v2: a project note (wiki page). */
-  note: (projectId: string, noteId: string) => `/app/projects/${projectId}/notes/${noteId}`,
-  /** v2: public read-only progress page for a supervisor (no login). */
-  share: (token: string) => `/share/${token}`,
 } as const;
 
 export const PROJECT_TABS = ['overview', 'board', 'files', 'chat', 'members', 'ai'] as const;
-/** v2 workspace tabs, in display order. "Team" holds members, meetings and contribution. */
-export const WORKSPACE_TABS = ['overview', 'board', 'chat', 'files', 'notes', 'team', 'ai'] as const;
+/** Workspace tabs, in display order. */
+export const WORKSPACE_TABS = ['overview', 'board', 'chat', 'files', 'members', 'ai'] as const;
 export type WorkspaceTab = (typeof WORKSPACE_TABS)[number];
-export const TEAM_SECTIONS = ['members', 'meetings', 'contribution'] as const;
-export type TeamSection = (typeof TEAM_SECTIONS)[number];
-/** `members` still works: it redirects to `team/members`. */
-export type ProjectTab = (typeof PROJECT_TABS)[number] | WorkspaceTab | `team/${TeamSection}`;
+export type ProjectTab = (typeof PROJECT_TABS)[number];
 export const SETTINGS_TABS = ['profile', 'security', 'preferences'] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
 export const ADMIN_TABS = ['overview', 'users', 'projects', 'logs', 'password-resets'] as const;

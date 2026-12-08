@@ -52,7 +52,7 @@ export default function ProjectAiPage() {
       )}
 
       <div role="tabpanel" aria-label={t(`ai:views.${view}`)}>
-        {view === 'assistant' && <AssistantTab project={project} />}
+        {view === 'assistant' && <AssistantTab project={project} canManage={canManage} />}
         {view === 'planner' && <PlannerTab project={project} canManage={canManage} />}
         {view === 'report' && <ReportTab project={project} />}
       </div>

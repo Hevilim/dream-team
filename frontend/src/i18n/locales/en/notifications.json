@@ -24,7 +24,8 @@
     "team_removed": "You were removed from the team <b>{{team}}</b>",
     "task_comment": "<b>{{actor}}</b> commented on <b>{{task}}</b>",
     "mention": "<b>{{actor}}</b> mentioned you in <b>{{task}}</b>",
-    "mention_chat": "<b>{{actor}}</b> mentioned you in the chat of <b>{{project}}</b>"
+    "mention_chat": "<b>{{actor}}</b> mentioned you in the chat of <b>{{project}}</b>",
+    "achievement_unlocked": "You unlocked a new achievement"
   },
   "details": {
     "changed": "Changed: {{fields}}",

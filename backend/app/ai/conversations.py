@@ -1,4 +1,8 @@
-"""Stored assistant conversations (one user, one project) and their serialisation."""
+"""Stored assistant conversations and their serialisation.
+
+A conversation belongs to one user and either to one project (the project assistant) or to no
+project at all (``project_id`` null: the site-wide assistant).
+"""
 
 import uuid
 from datetime import datetime
@@ -61,6 +65,16 @@ async def list_own(db: AsyncSession, user: User, project_id: uuid.UUID) -> list[
     return list(rows)
 
 
+async def list_global(db: AsyncSession, user: User) -> list[AiConversation]:
+    """The caller's conversations with the site-wide assistant, newest first."""
+    rows = await db.scalars(
+        select(AiConversation)
+        .where(AiConversation.user_id == user.id, AiConversation.project_id.is_(None))
+        .order_by(AiConversation.updated_at.desc(), AiConversation.id)
+    )
+    return list(rows)
+
+
 async def messages_of(
     db: AsyncSession, conversation_id: uuid.UUID, limit: int | None = None
 ) -> list[AiConversationMessage]:
@@ -96,6 +110,7 @@ async def to_conversation_out(db: AsyncSession, conversation: AiConversation) ->
         id=conversation.id,
         title=conversation.title,
         updated_at=conversation.updated_at,
+        scope="global" if conversation.project_id is None else "project",
         project_id=conversation.project_id,
         messages=[
             ConversationMessageOut(

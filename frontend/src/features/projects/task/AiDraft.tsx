@@ -64,12 +64,14 @@ function compose(draft: AiTaskDraft, withChecklist: boolean, heading: string): s
 
 export interface AiDraftPanelProps {
   ai: AiDraftState;
-  onApply: (result: { description: string; priority: Priority }) => void;
+  onApply: (result: { description: string; priority: Priority; checklist: string[] }) => void;
   applyLabel?: string;
+  /** v2: the kept checklist is returned as subtasks instead of being appended to the text. */
+  checklistAsSubtasks?: boolean;
 }
 
 /** Result (or failure) of the AI draft: preview, keep / discard the checklist, apply or discard. */
-export function AiDraftPanel({ ai, onApply, applyLabel }: AiDraftPanelProps) {
+export function AiDraftPanel({ ai, onApply, applyLabel, checklistAsSubtasks }: AiDraftPanelProps) {
   const { t } = useTranslation();
   const [keepChecklist, setKeepChecklist] = useState(true);
 
@@ -121,7 +123,9 @@ export function AiDraftPanel({ ai, onApply, applyLabel }: AiDraftPanelProps) {
             className="mt-3"
             checked={keepChecklist}
             onCheckedChange={setKeepChecklist}
-            label={t('board:ai.keepChecklist')}
+            label={
+              checklistAsSubtasks ? t('board:ai.checklistToSubtasks') : t('board:ai.keepChecklist')
+            }
           />
         </div>
       )}
@@ -131,8 +135,11 @@ export function AiDraftPanel({ ai, onApply, applyLabel }: AiDraftPanelProps) {
           variant="primary"
           onClick={() => {
             onApply({
-              description: compose(draft, keepChecklist, t('board:ai.checklistHeading')),
+              description: checklistAsSubtasks
+                ? draft.description
+                : compose(draft, keepChecklist, t('board:ai.checklistHeading')),
               priority: draft.priority,
+              checklist: checklistAsSubtasks && keepChecklist ? draft.checklist : [],
             });
             ai.clear();
           }}

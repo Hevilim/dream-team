@@ -135,11 +135,6 @@ function currentValue(task: Task | undefined, field: Field): unknown {
 /* One action                                                          */
 /* ------------------------------------------------------------------ */
 
-function Quoted({ children }: { children: string }) {
-  const { t } = useTranslation();
-  return <>{t('ai:proposal.quoted', { text: plainDashes(children) })}</>;
-}
-
 /** The one-line headline of an action, built from its payload. */
 function Headline({ action, lookup }: { action: AiProposalAction; lookup: Lookup }) {
   const { t } = useTranslation();

@@ -59,14 +59,19 @@ class AiReport(Base):
 
 
 class AiConversation(Base):
-    """A stored assistant conversation of one user about one project."""
+    """A stored assistant conversation of one user: about one project, or global (no project).
+
+    ``project_id`` is null for conversations with the site-wide assistant (``/ai/assistant``).
+    """
 
     __tablename__ = "ai_conversations"
     __table_args__ = (Index("ix_ai_conversations_owner", "user_id", "project_id", "updated_at"),)
 
     id: Mapped[UUIDPk]
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
-    project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"))
+    project_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE")
+    )
     title: Mapped[str] = mapped_column(String(120), default="")
     created_at: Mapped[CreatedAt]
     updated_at: Mapped[CreatedAt]
@@ -76,7 +81,9 @@ class AiProposal(Base):
     """Changes the assistant wants to make; nothing happens until the user applies them.
 
     ``actions`` is a list of ``{"type", "summary", "payload"}``. Applying re-checks every action
-    against the caller's permissions; ``results`` keeps the per-action outcome.
+    against the caller's permissions; ``results`` keeps the per-action outcome. A proposal of
+    the site-wide assistant has no ``project_id``: each of its project actions names its own
+    project in the payload.
     """
 
     __tablename__ = "ai_proposals"
@@ -87,7 +94,9 @@ class AiProposal(Base):
 
     id: Mapped[UUIDPk]
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
-    project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"))
+    project_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE")
+    )
     conversation_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("ai_conversations.id", ondelete="CASCADE")
     )

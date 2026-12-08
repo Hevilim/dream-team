@@ -765,6 +765,11 @@ async def run_tool(
         actions = await _WRITE[tool](db, project_access, args)
     except ToolError as exc:
         return ToolOutcome(str(exc), is_error=True)
+    return proposed_outcome(actions)
+
+
+def proposed_outcome(actions: list[dict]) -> ToolOutcome:
+    """The result of a write tool: what was added to the proposal (nothing was done)."""
     listed = "\n".join(f"- {clean(action['summary'], 300)}" for action in actions)
     return ToolOutcome(
         _PROPOSED + ("\n" + listed if len(actions) > 1 else listed[2:]), actions=actions

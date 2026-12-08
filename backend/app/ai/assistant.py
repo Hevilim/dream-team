@@ -16,7 +16,7 @@ Nothing the model says changes project data. A proposal is applied only by the u
 
 import logging
 import uuid
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import dataclass
 from datetime import timedelta
 from typing import Any
@@ -26,7 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.ai import assistant_texts as texts
 from app.ai import client as ai_client
 from app.ai import conversations, prompts, service
-from app.ai.assistant_tools import canonical_name, run_tool, tool_definitions
+from app.ai.assistant_tools import ToolOutcome, canonical_name, run_tool, tool_definitions
 from app.ai.context import clean, wrap
 from app.ai.pricing import TokenUsage
 from app.ai.usage import record
@@ -101,18 +101,33 @@ _ROLE_LINE = {
 }
 
 
+# Serves one tool call (name, raw input) for the turn's caller.
+ToolServer = Callable[[Any, Any], Awaitable[ToolOutcome]]
+
+
 @dataclass(slots=True)
 class Turn:
-    """Everything one assistant turn needs, prepared while the request's session was open."""
+    """Everything one assistant turn needs, prepared while the request's session was open.
+
+    The same loop runs the project assistant and the site-wide one (:mod:`app.ai.global_assistant`);
+    they differ in the fields after ``to_store``.
+    """
 
     user: User
-    project_id: uuid.UUID
+    project_id: uuid.UUID | None  # None: the site-wide assistant (no project)
     conversation_id: uuid.UUID | None  # None: a new conversation is created with the answer
     title: str
     system: list[dict]
     tools: list[dict]
     history: list[dict]  # plain-text messages for the model, ending with the new user message
     to_store: list[tuple[str, str]]  # (role, content) saved in front of the answer
+    feature: str = "chat"  # usage feature name
+    max_tokens: int = MAX_TOKENS_PER_ROUND
+    max_rounds: int = MAX_ROUNDS
+    # Resolves the caller's rights again (fresh session, every round) and returns the tool
+    # server, or None when the caller lost access. Default: the project assistant.
+    serve: "Callable[[AsyncSession, User, Turn], Awaitable[ToolServer | None]] | None" = None
+    tool_name: Callable[[Any], str | None] = canonical_name  # declared name for the tool event
 
 
 def _header(project_access: ProjectAccess, progress: Progress) -> str:
@@ -146,33 +161,46 @@ def _from_user(history: list[dict]) -> list[dict]:
     return history[start:]
 
 
+async def conversation_history(
+    db: AsyncSession, user: User, payload: AssistantChatIn, project_id: uuid.UUID | None
+) -> tuple[uuid.UUID | None, str, list[dict], list[tuple[str, str]]]:
+    """``(conversation_id, title, history, to_store)`` for a new or continued conversation.
+
+    A continued conversation must be the caller's and belong to the same scope (``project_id``,
+    or ``None`` for the site-wide assistant); anything else is 404. Its stored history is
+    authoritative: only the last user message of the request is used.
+    """
+    if payload.messages[-1].role != "user":
+        raise invalid_field("messages", "invalid_value", "The last message must come from the user")
+    question = payload.messages[-1].content
+    if payload.conversation_id is not None:
+        conversation = await conversations.load_own(db, user, payload.conversation_id)
+        if conversation.project_id != project_id:
+            raise not_found("Conversation not found")
+        stored = await conversations.messages_of(db, conversation.id, HISTORY_LIMIT)
+        history = [{"role": message.role, "content": message.content} for message in stored]
+        history.append({"role": "user", "content": question})
+        return (
+            conversation.id,
+            conversation.title,
+            _from_user(history[-HISTORY_LIMIT:]),
+            [("user", question)],
+        )
+    history = [{"role": m.role, "content": m.content} for m in payload.messages]
+    first_question = next(m.content for m in payload.messages if m.role == "user")
+    title = conversations.make_title(first_question)
+    to_store = [(m.role, m.content) for m in payload.messages]
+    return None, title, _from_user(history[-HISTORY_LIMIT:]), to_store
+
+
 async def prepare_turn(
     db: AsyncSession, project_access: ProjectAccess, payload: AssistantChatIn
 ) -> Turn:
     """Validate the request and collect what the stream needs (it has no request session)."""
     project, user = project_access.project, project_access.user
-    if payload.messages[-1].role != "user":
-        raise invalid_field("messages", "invalid_value", "The last message must come from the user")
-    question = payload.messages[-1].content
-
-    if payload.conversation_id is not None:
-        conversation = await conversations.load_own(db, user, payload.conversation_id)
-        if conversation.project_id != project.id:
-            raise not_found("Conversation not found")
-        # The stored history is authoritative: whatever else the client sent is ignored.
-        stored = await conversations.messages_of(db, conversation.id, HISTORY_LIMIT)
-        history = [{"role": message.role, "content": message.content} for message in stored]
-        history.append({"role": "user", "content": question})
-        to_store = [("user", question)]
-        title = conversation.title
-        conversation_id = conversation.id
-    else:
-        history = [{"role": m.role, "content": m.content} for m in payload.messages]
-        to_store = [(m.role, m.content) for m in payload.messages]
-        first_question = next(m.content for m in payload.messages if m.role == "user")
-        title = conversations.make_title(first_question)
-        conversation_id = None
-
+    conversation_id, title, history, to_store = await conversation_history(
+        db, user, payload, project.id
+    )
     progress = (await projects.progress_by_project(db, [project.id])).get(project.id, Progress())
     return Turn(
         user=user,
@@ -184,7 +212,7 @@ async def prepare_turn(
             {"type": "text", "text": _header(project_access, progress)},
         ],
         tools=tool_definitions(project_access.is_manager),
-        history=_from_user(history[-HISTORY_LIMIT:]),
+        history=history,
         to_store=to_store,
     )
 
@@ -198,6 +226,13 @@ def _add(total: TokenUsage, more: TokenUsage) -> TokenUsage:
     )
 
 
+async def _project_server(db: AsyncSession, user: User, turn: Turn) -> ToolServer | None:
+    project_access = await access.get_project_access(db, user, turn.project_id)
+    if project_access is None:
+        return None
+    return lambda name, raw_input: run_tool(db, project_access, name, raw_input)
+
+
 async def _run_tools(turn: Turn, tool_uses: list, actions: list[dict]) -> list[dict]:
     """Serve all tool calls of one round; returns the ``tool_result`` blocks in call order.
 
@@ -207,16 +242,13 @@ async def _run_tools(turn: Turn, tool_uses: list, actions: list[dict]) -> list[d
     results = []
     async with SessionLocal() as db:
         user = await db.get(User, turn.user.id)
-        project_access = (
-            await access.get_project_access(db, user, turn.project_id)
-            if user is not None and user.is_active
-            else None
-        )
+        serve = turn.serve or _project_server
+        server = await serve(db, user, turn) if user is not None and user.is_active else None
         for block in tool_uses:
             content, is_error = "The user no longer has access to this project.", True
-            if project_access is not None:
+            if server is not None:
                 try:
-                    outcome = await run_tool(db, project_access, block.name, block.input)
+                    outcome = await server(block.name, block.input)
                 except Exception:  # a broken tool must not break the answer
                     logger.exception("Assistant tool %r failed", block.name)
                     await db.rollback()
@@ -321,11 +353,11 @@ async def stream_turn(turn: Turn) -> AsyncIterator[str]:
     rounds_billed = 0
     served_by = model
     try:
-        for round_number in range(1, MAX_ROUNDS + 1):
-            last_round = round_number == MAX_ROUNDS
+        for round_number in range(1, turn.max_rounds + 1):
+            last_round = round_number == turn.max_rounds
             request: dict[str, Any] = {
                 "model": model,
-                "max_tokens": MAX_TOKENS_PER_ROUND,
+                "max_tokens": turn.max_tokens,
                 "system": turn.system,
                 "tools": turn.tools,
                 "messages": messages,
@@ -349,7 +381,7 @@ async def stream_turn(turn: Turn) -> AsyncIterator[str]:
                         yield service.sse("delta", {"text": text})
                     elif event.type == "content_block_start":
                         block = event.content_block
-                        name = canonical_name(getattr(block, "name", None))
+                        name = turn.tool_name(getattr(block, "name", None))
                         if getattr(block, "type", None) == "tool_use" and name and not last_round:
                             yield service.sse(
                                 "tool", {"name": name, "label": texts.tool_label(name, language)}
@@ -412,4 +444,4 @@ async def stream_turn(turn: Turn) -> AsyncIterator[str]:
     finally:
         if rounds_billed:
             # One metered request per HTTP call, with the summed usage of all its rounds.
-            await record(turn.user, turn.project_id, "chat", served_by, usage)
+            await record(turn.user, turn.project_id, turn.feature, served_by, usage)

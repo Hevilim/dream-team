@@ -7,7 +7,7 @@ import { UNASSIGNED } from '../lib';
 
 export type BoardView = 'board' | 'list' | 'timeline';
 const VIEWS: readonly BoardView[] = ['board', 'list', 'timeline'];
-export const SORT_KEYS = ['status', 'title', 'priority', 'assignee', 'deadline'] as const;
+export const SORT_KEYS = ['status', 'title', 'priority', 'assignee', 'deadline', 'estimate'] as const;
 export type SortKey = (typeof SORT_KEYS)[number];
 export type SortDir = 'asc' | 'desc';
 
@@ -16,6 +16,8 @@ export interface BoardFilterValues {
   /** User ids, plus `UNASSIGNED`. */
   assignees: string[];
   priorities: Priority[];
+  /** Label ids: a task matches when it has any of them. */
+  labels: string[];
   mine: boolean;
   overdue: boolean;
 }
@@ -60,6 +62,7 @@ export function useBoardFilters() {
 
   const assigneeParam = params.get('assignee');
   const priorityParam = params.get('priority');
+  const labelParam = params.get('label');
   const filters: BoardFilterValues = useMemo(
     () => ({
       q: debounced.trim(),
@@ -67,21 +70,23 @@ export function useBoardFilters() {
       priorities: list(priorityParam).filter((p): p is Priority =>
         PRIORITIES.includes(p as Priority),
       ),
+      labels: list(labelParam),
       mine: params.get('mine') === '1',
       overdue: params.get('overdue') === '1',
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- derived from primitives
-    [debounced, assigneeParam, priorityParam, params.get('mine'), params.get('overdue')],
+    [debounced, assigneeParam, priorityParam, labelParam, params.get('mine'), params.get('overdue')],
   );
 
   const activeCount =
     Number(Boolean(filters.q)) +
     Number(filters.assignees.length > 0) +
     Number(filters.priorities.length > 0) +
+    Number(filters.labels.length > 0) +
     Number(filters.mine) +
     Number(filters.overdue);
 
-  const toggleIn = (key: 'assignee' | 'priority', value: string) => {
+  const toggleIn = (key: 'assignee' | 'priority' | 'label', value: string) => {
     const current = list(latest.current.get(key));
     const next = current.includes(value) ? current.filter((v) => v !== value) : [...current, value];
     patch({ [key]: next.join(',') || null });
@@ -100,11 +105,13 @@ export function useBoardFilters() {
     setText,
     toggleAssignee: (id: string) => toggleIn('assignee', id),
     togglePriority: (p: Priority) => toggleIn('priority', p),
+    toggleLabel: (id: string) => toggleIn('label', id),
+    toggleUnassigned: () => toggleIn('assignee', UNASSIGNED),
     toggleMine: () => patch({ mine: latest.current.get('mine') === '1' ? null : '1' }),
     toggleOverdue: () => patch({ overdue: latest.current.get('overdue') === '1' ? null : '1' }),
     clear: () => {
       setText('');
-      patch({ q: null, assignee: null, priority: null, mine: null, overdue: null });
+      patch({ q: null, assignee: null, priority: null, label: null, mine: null, overdue: null });
     },
     view,
     setView: (v: BoardView) => patch({ view: v === 'board' ? null : v }),
@@ -133,6 +140,7 @@ export function applyBoardFilters(
       return false;
     if (f.assignees.length && !f.assignees.includes(task.assignee?.id ?? UNASSIGNED)) return false;
     if (f.priorities.length && !f.priorities.includes(task.priority)) return false;
+    if (f.labels.length && !(task.labels ?? []).some((l) => f.labels.includes(l.id))) return false;
     if (f.mine && task.assignee?.id !== currentUserId) return false;
     if (f.overdue && !(task.status !== 'done' && isOverdue(task.deadline))) return false;
     return true;

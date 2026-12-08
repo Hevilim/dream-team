@@ -66,7 +66,23 @@
       "risks": "What could put the deadline at risk?",
       "status": "Summarise where the project stands",
       "breakdown": "How should we break this project into tasks?",
-      "firstSteps": "What should we do first?"
+      "firstSteps": "What should we do first?",
+      "splitOverdue": "Spread the overdue tasks across the team",
+      "tasksFromChat": "Turn the latest chat discussion into tasks"
+    },
+    "startersAction": "Prepares changes for you to confirm",
+    "steps": {
+      "label": "What the answer is based on",
+      "other": "Used a project tool",
+      "times_one": "×{{count}}",
+      "times_other": "×{{count}}",
+      "list_tasks": "Looked at the task list",
+      "get_task": "Opened a task",
+      "get_dashboard": "Checked the project dashboard",
+      "list_members": "Looked at the members",
+      "search_messages": "Searched the chat",
+      "list_files": "Looked at the files",
+      "write": "Prepared changes"
     }
   },
   "planner": {
@@ -206,6 +222,109 @@
     "empty": {
       "title": "No status report yet",
       "text": "Get a one-page summary of the project: health, risks with recommendations, highlights and next steps. Ready to print or save as PDF."
+    }
+  },
+  "conversations": {
+    "title": "Conversations",
+    "new": "New conversation",
+    "current": "Conversation",
+    "open": "History",
+    "empty": "No saved conversations yet.",
+    "untitled": "Untitled conversation",
+    "delete": {
+      "label": "Delete conversation “{{title}}”",
+      "title": "Delete this conversation?",
+      "text": "“{{title}}” will be deleted for good.",
+      "done": "Conversation deleted"
+    }
+  },
+  "proposal": {
+    "aria": "Proposed changes",
+    "title_one": "{{count}} proposed change",
+    "title_other": "{{count}} proposed changes",
+    "intro": "Nothing changes until you apply. Untick anything you do not want.",
+    "introMember": "You can apply only the changes your role allows.",
+    "until": "Valid until {{time}}",
+    "details": "Details",
+    "include": "Include change {{n}}",
+    "notPermitted": "Only a project manager can apply this.",
+    "nothingPermitted": "None of these changes are allowed for your role. Ask a project manager.",
+    "subsetNote_one": "{{count}} unticked change will be discarded.",
+    "subsetNote_other": "{{count}} unticked changes will be discarded.",
+    "selectAll": "Select all",
+    "selectNone": "Select none",
+    "dismiss": "Dismiss",
+    "apply_one": "Apply {{count}} change",
+    "apply_other": "Apply {{count}} changes",
+    "applyAll_one": "Apply all",
+    "applyAll_other": "Apply all {{count}}",
+    "unknownMember": "Former member",
+    "empty": "Empty",
+    "due": "Due {{date}}",
+    "changed": "Changed",
+    "before": "Before:",
+    "after": "After:",
+    "checklist": "Subtasks",
+    "messageText": "Message",
+    "deleteNote": "The task and its comments will be deleted.",
+    "openTask": "Open task",
+    "openChat": "Open chat",
+    "line": {
+      "create": "Create the task “{{title}}”",
+      "update": "Update “{{title}}”",
+      "delete": "Delete “{{title}}”",
+      "subtasks_one": "Add {{count}} subtask to “{{title}}”",
+      "subtasks_other": "Add {{count}} subtasks to “{{title}}”",
+      "message": "Post a message in the project chat"
+    },
+    "fields": {
+      "title": "Title",
+      "status": "Status",
+      "assignee_id": "Assignee",
+      "deadline": "Deadline",
+      "priority": "Priority",
+      "description": "Description"
+    },
+    "status": {
+      "applied": "Applied {{ok}} of {{total}}",
+      "dismissed": "Proposal dismissed",
+      "expired": "Proposal expired"
+    },
+    "badge": {
+      "applied": "Applied",
+      "expired": "Expired"
+    },
+    "expiredNote": "This proposal expired. Ask the assistant again to get a fresh one.",
+    "dismissedNote": "Nothing was changed.",
+    "result": {
+      "discarded": "Not applied",
+      "done": {
+        "create_task": "Task created",
+        "update_task": "Task updated",
+        "delete_task": "Task deleted",
+        "add_subtasks": "Subtasks added",
+        "post_chat_message": "Message posted"
+      },
+      "failed": {
+        "forbidden": "Not allowed for your role",
+        "not_found": "The task no longer exists",
+        "validation_error": "The change is not valid any more",
+        "internal_error": "Could not apply this change"
+      }
+    },
+    "confirmDelete": {
+      "title_one": "Delete {{count}} task?",
+      "title_other": "Delete {{count}} tasks?",
+      "text": "Deleted tasks cannot be restored.",
+      "confirm": "Apply and delete"
+    },
+    "toast": {
+      "applied_one": "Change applied",
+      "applied_other": "{{count}} changes applied",
+      "partial": "Applied {{ok}} of {{total}} changes",
+      "expired": "This proposal has expired",
+      "used": "This proposal was already used",
+      "gone": "This proposal is no longer available"
     }
   }
 }

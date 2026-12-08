@@ -48,6 +48,32 @@ TOOL_LABELS: dict[str, dict[str, str]] = {
         "ru": "Смотрю файлы…",
         "kk": "Файлдарды қарап жатырмын…",
     },
+    # The site-wide assistant (``list_tasks``, ``get_task`` and ``get_dashboard`` are shared).
+    "list_my_projects": {
+        "en": "Looking at your projects…",
+        "ru": "Смотрю ваши проекты…",
+        "kk": "Жобаларыңызды қарап жатырмын…",
+    },
+    "get_project": {
+        "en": "Opening the project…",
+        "ru": "Открываю проект…",
+        "kk": "Жобаны ашып жатырмын…",
+    },
+    "list_my_tasks": {
+        "en": "Looking at your tasks…",
+        "ru": "Смотрю ваши задачи…",
+        "kk": "Тапсырмаларыңызды қарап жатырмын…",
+    },
+    "search": {
+        "en": "Searching…",
+        "ru": "Ищу…",
+        "kk": "Іздеп жатырмын…",
+    },
+    "list_invitations": {
+        "en": "Checking your invitations…",
+        "ru": "Смотрю приглашения…",
+        "kk": "Шақыруларды қарап жатырмын…",
+    },
 }
 _PREPARING = {
     "en": "Preparing changes…",
@@ -269,3 +295,43 @@ def post_chat_message_summary(language: str, *, body: str) -> str:
     if lang == "kk":
         return f"Жоба чатына жазу: {quoted}"
     return f"Post to the project chat: {quoted}"
+
+
+def create_project_summary(
+    language: str, today: date, *, name: str, start: date, deadline: date, template: str | None
+) -> str:
+    lang = _lang(language)
+    quoted = _quote(name, lang)
+    period = f"{format_date(start, lang, today)} - {format_date(deadline, lang, today)}"
+    if lang == "ru":
+        extra = f", шаблон {_quote(template, lang)}" if template else ""
+        return f"Создать проект {quoted}: {period}{extra}"
+    if lang == "kk":
+        extra = f", үлгі {_quote(template, lang)}" if template else ""
+        return f"{quoted} жобасын құру: {period}{extra}"
+    extra = f", template {_quote(template, lang)}" if template else ""
+    return f"Create the project {quoted}: {period}{extra}"
+
+
+def in_project(summary: str, language: str, project: str) -> str:
+    """A task action of the site-wide assistant also names its project."""
+    lang = _lang(language)
+    quoted = _quote(project, lang, 60)
+    if lang == "ru":
+        return f"{summary} (проект {quoted})"
+    if lang == "kk":
+        return f"{summary} ({quoted} жобасы)"
+    return f"{summary} (project {quoted})"
+
+
+def invitation_summary(language: str, *, accept: bool, team: str, inviter: str) -> str:
+    lang = _lang(language)
+    quoted = _quote(team, lang, 60)
+    if lang == "ru":
+        verb = "Принять" if accept else "Отклонить"
+        return f"{verb} приглашение в команду {quoted} от {inviter}"
+    if lang == "kk":
+        verb = "қабылдау" if accept else "қабылдамау"
+        return f"{inviter} жіберген {quoted} командасына шақыруды {verb}"
+    verb = "Accept" if accept else "Decline"
+    return f"{verb} the invitation to the team {quoted} from {inviter}"

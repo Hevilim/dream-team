@@ -1,0 +1,38 @@
+{
+  "description": "Сроки ваших задач, сроки проектов и назначенные встречи.",
+  "today": "Сегодня",
+  "prevMonth": "Предыдущий месяц",
+  "nextMonth": "Следующий месяц",
+  "prevWeek": "Предыдущая неделя",
+  "nextWeek": "Следующая неделя",
+  "mode": "Вид",
+  "month": "Месяц",
+  "week": "Неделя",
+  "weekRange": "{{from}} - {{to}}",
+  "empty": {
+    "month": "В этом месяце сроков нет",
+    "week": "На этой неделе сроков нет",
+    "text": "Здесь появятся сроки ваших задач, сроки проектов и выбранное время встреч.",
+    "action": "Открыть мои задачи"
+  },
+  "dayLabel_one": "{{date}}, {{count}} событие",
+  "dayLabel_few": "{{date}}, {{count}} события",
+  "dayLabel_many": "{{date}}, {{count}} событий",
+  "dayLabel_other": "{{date}}, {{count}} события",
+  "more_one": "ещё {{count}}",
+  "more_few": "ещё {{count}}",
+  "more_many": "ещё {{count}}",
+  "more_other": "ещё {{count}}",
+  "keyboardHint": "Стрелки переключают дни, Page Up и Page Down меняют месяц.",
+  "kinds": {
+    "task": "Срок задачи: {{title}}",
+    "project": "Срок проекта: {{title}}",
+    "meeting": "Встреча в {{time}}: {{title}}"
+  },
+  "dayEmpty": "В этот день ничего нет.",
+  "free": "Свободно",
+  "overdue": "Просрочено",
+  "projectDeadline": "Срок проекта",
+  "meetingAt": "{{time}}, {{minutes}} мин · {{project}}",
+  "agenda": "Список событий"
+}

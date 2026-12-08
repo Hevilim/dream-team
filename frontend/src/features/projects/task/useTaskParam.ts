@@ -36,6 +36,7 @@ export function useTaskParam() {
       (prev) => {
         const next = new URLSearchParams(prev);
         next.delete(PARAM);
+        next.delete('tab');
         return next;
       },
       { replace: true },

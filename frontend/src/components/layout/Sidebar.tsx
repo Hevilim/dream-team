@@ -12,6 +12,7 @@ import { cn } from '@/lib/cn';
 import { useCurrentUser } from '@/stores/auth';
 import { useUiStore } from '@/stores/ui';
 import { projectColor } from '@/lib/projectColor';
+import { UnreadBadge } from './UnreadBadge';
 
 const MAX_PROJECTS = 8;
 
@@ -113,7 +114,10 @@ function ProjectList({ collapsed }: { collapsed: boolean }) {
               {collapsed ? (
                 <span className="sr-only">{p.name}</span>
               ) : (
-                <span className="min-w-0 flex-1 truncate">{p.name}</span>
+                <>
+                  <span className="min-w-0 flex-1 truncate">{p.name}</span>
+                  <UnreadBadge count={p.unread_messages} />
+                </>
               )}
             </NavLink>
           );

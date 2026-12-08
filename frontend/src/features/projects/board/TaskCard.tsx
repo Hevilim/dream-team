@@ -1,6 +1,13 @@
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { ArrowRight, CalendarDays, Ellipsis, Lock, PanelRightOpen, Trash2 } from 'lucide-react';
+import {
+  ArrowRight,
+  CalendarDays,
+  Ellipsis,
+  Lock,
+  PanelRightOpen,
+  Trash2,
+} from 'lucide-react';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TASK_STATUSES, type Task, type TaskStatus } from '@/api/types';
@@ -19,6 +26,7 @@ import { cn } from '@/lib/cn';
 import { formatDay, useFormat } from '@/lib/format';
 import { deadlineTone } from '../lib';
 import { UnassignedIcon } from '../task/MemberPicker';
+import { CardLabels, CardCounts } from './cardMeta';
 
 export interface TaskCardProps {
   task: Task;
@@ -50,6 +58,7 @@ export function TaskCardBody({
 
   return (
     <>
+      <CardLabels labels={task.labels ?? []} />
       <div className="flex items-start gap-1">
         <p className="text-ink line-clamp-3 min-w-0 flex-1 text-sm leading-5 font-medium break-words">
           {task.title}
@@ -75,6 +84,7 @@ export function TaskCardBody({
           </span>
         )}
         <span className="ml-auto flex shrink-0 items-center gap-1.5">
+          <CardCounts task={task} />
           {!movable && (
             <Tooltip content={t('board:card.locked')}>
               <span

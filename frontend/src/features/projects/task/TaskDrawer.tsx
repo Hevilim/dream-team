@@ -1,26 +1,39 @@
 import * as RD from '@radix-ui/react-dialog';
 import {
   CalendarDays,
-  CheckCheck,
   CircleCheck,
+  Clock,
   FileQuestion,
-  History,
+  History as HistoryIcon,
   Link2,
   Lock,
+  MessageSquare,
+  Paperclip,
   Pencil,
   Plus,
   Trash2,
   X,
 } from 'lucide-react';
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { routes } from '@/app/navigation';
 import { isApiError } from '@/api/client';
 import { useProjectMembers } from '@/api/projects';
+import { toastError } from '@/api/errors';
+import { applyLabelsOptimistically, useAddSubtask, type TaskDetail } from '@/api/taskExtras';
 import { useDeleteTask, useTask } from '@/api/tasks';
-import type { Priority, Project, Task } from '@/api/types';
+import type { Label, Priority, Project, Task } from '@/api/types';
 import { Avatar } from '@/components/ui/Avatar';
 import { PriorityBadge, StatusBadge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -31,17 +44,23 @@ import { IconButton } from '@/components/ui/IconButton';
 import { Select } from '@/components/ui/Select';
 import { LoadingRegion, Skeleton, SkeletonText } from '@/components/ui/Skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs';
+import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import { cn } from '@/lib/cn';
 import { useFocusReturn } from '@/lib/focusReturn';
-import { daysUntil, formatDate, formatDateTime, formatRelative, useFormat } from '@/lib/format';
+import { daysUntil, formatDate, formatNumber, useFormat } from '@/lib/format';
 import { displayName } from '@/lib/user';
 import { useRealtimeEvent } from '@/realtime';
 import { useCurrentUser } from '@/stores/auth';
 import { canMoveTask, daysLeftLabel, deadlineTone } from '../lib';
 import { AiDraftButton, AiDraftPanel, useAiDraft } from './AiDraft';
+import { Attachments, useAttachmentUploads } from './Attachments';
+import { Comments, CountBadge } from './Comments';
+import { History } from './History';
+import { LabelField } from './labels';
 import { MemberPicker, UnassignedIcon } from './MemberPicker';
 import { usePriorityOptions, useStatusOptions } from './options';
+import { Subtasks } from './Subtasks';
 import { useSaveTask } from './useSaveTask';
 import { projectColor } from '@/lib/projectColor';
 
@@ -60,7 +79,9 @@ export interface TaskDrawerProps {
  *   header  — project crumb + actions (copy link, delete, close)
  *   title
  *   main    — description (+ AI draft)          | side — status, priority, assignee, deadline
- *   tabs    — "Activity" today; sub-tasks, comments, labels and history plug in here later.
+ *           + subtasks and attachments under the description; labels, dates, estimate in the side
+ *   tabs    — Comments (live, @mentions) and History (`/tasks/{id}/events`).
+ * Files dropped anywhere on the drawer are attached to the task.
  * Fields save on their own (no global "Save"), so a change made by someone else only ever
  * replaces a field the user is not typing in.
  */
@@ -69,7 +90,8 @@ export function TaskDrawer({ taskId, onClose, project, canManage, fallbackTask }
   const confirm = useConfirm();
   const navigate = useNavigate();
   const query = useTask(taskId ?? undefined);
-  const task = query.data ?? (fallbackTask?.id === taskId ? fallbackTask : undefined);
+  const task: Task | TaskDetail | undefined =
+    query.data ?? (fallbackTask?.id === taskId ? fallbackTask : undefined);
   /** Unsaved text in the drawer → ask before closing. */
   const dirtyRef = useRef(false);
   /** A field wants the next Escape for itself (cancel the inline edit). */
@@ -200,7 +222,7 @@ function CloseButton() {
 }
 
 interface TaskDetailsProps {
-  task: Task;
+  task: Task | TaskDetail;
   project: Project;
   canManage: boolean;
   dirtyRef: React.RefObject<boolean>;
@@ -231,6 +253,49 @@ function TaskDetails({
 
   const canStatus = canMoveTask(task, me?.id, canManage);
   const saved = () => toast.success(t('board:toast.saved'));
+  const qc = useQueryClient();
+  const detail = 'subtasks' in task ? task : null;
+  const uploads = useAttachmentUploads(task);
+  const addSubtask = useAddSubtask(task);
+  const [params] = useSearchParams();
+  const [tab, setTab] = useState(params.get('tab') === 'history' ? 'history' : 'comments');
+  const tabsRef = useRef<HTMLDivElement>(null);
+  const [commentDirty, setCommentDirty] = useState(false);
+  const onCommentDirty = useCallback((dirty: boolean) => setCommentDirty(dirty), []);
+  const [dragOver, setDragOver] = useState(false);
+  const dragDepth = useRef(0);
+
+  // Deep link from a comment / mention notification: bring the thread into view.
+  const wantsComments = params.get('tab') === 'comments';
+  useEffect(() => {
+    if (!wantsComments) return;
+    setTab('comments');
+    const id = window.setTimeout(
+      () => tabsRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }),
+      250,
+    );
+    return () => window.clearTimeout(id);
+  }, [wantsComments]);
+
+  const saveLabels = (labels: Label[]) => {
+    applyLabelsOptimistically(qc, task, labels);
+    save(task, { label_ids: labels.map((l) => l.id) }, { onSuccess: saved });
+  };
+
+  /* ---- estimate: free text while typing, saved on blur / Enter ---- */
+  const [estimateDraft, setEstimateDraft] = useState<string | null>(null);
+  const commitEstimate = () => {
+    if (estimateDraft === null) return;
+    const raw = estimateDraft.trim().replace(',', '.');
+    setEstimateDraft(null);
+    const value = raw === '' ? null : Math.round(Number(raw) * 10) / 10;
+    if (value !== null && (!Number.isFinite(value) || value < 0 || value > 9999)) {
+      toast.error(t('board:estimate.invalid'));
+      return;
+    }
+    if (value === task.estimate_hours) return;
+    save(task, { estimate_hours: value }, { onSuccess: saved });
+  };
 
   /* ---- title: a draft exists only while the field is being edited ---- */
   const [titleDraft, setTitleDraft] = useState<string | null>(null);
@@ -279,7 +344,7 @@ function TaskDetails({
 
   // Tell the drawer shell about unsaved text and inline edits that own the Escape key.
   useEffect(() => {
-    dirtyRef.current = descDirty;
+    dirtyRef.current = descDirty || commentDirty;
     escapeRef.current =
       titleDraft !== null
         ? () => {
@@ -359,7 +424,37 @@ function TaskDetails({
         <CloseButton />
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      <div
+        className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain"
+        onDragEnter={(e) => {
+          if (!e.dataTransfer.types.includes('Files')) return;
+          dragDepth.current++;
+          setDragOver(true);
+        }}
+        onDragOver={(e) => {
+          if (e.dataTransfer.types.includes('Files')) e.preventDefault();
+        }}
+        onDragLeave={() => {
+          dragDepth.current = Math.max(0, dragDepth.current - 1);
+          if (dragDepth.current === 0) setDragOver(false);
+        }}
+        onDrop={(e) => {
+          if (!e.dataTransfer.files.length) return;
+          e.preventDefault();
+          dragDepth.current = 0;
+          setDragOver(false);
+          uploads.add(Array.from(e.dataTransfer.files));
+        }}
+      >
+        {dragOver && (
+          <div
+            aria-hidden
+            className="border-brand bg-brand-soft/80 text-brand-ink pointer-events-none sticky top-0 z-20 -mb-24 flex h-24 items-center justify-center gap-2 border-2 border-dashed text-sm font-medium"
+          >
+            <Paperclip className="size-4" />
+            {t('board:attachments.dropHere')}
+          </div>
+        )}
         <div className="px-4 pt-4 pb-[max(2rem,env(safe-area-inset-bottom))] sm:px-5">
           {/* ---------------------------------------------- permission note */}
           {!canManage && (
@@ -534,6 +629,96 @@ function TaskDetails({
                   )
                 }
               </Field>
+              <Field label={t('board:task.startDate')}>
+                {(id) =>
+                  canManage ? (
+                    <div className="flex items-center gap-1">
+                      <DatePicker
+                        id={id}
+                        value={task.start_date ?? ''}
+                        max={task.deadline ?? undefined}
+                        onChange={(value) => {
+                          if (value && !/^\d{4}-\d{2}-\d{2}$/.test(value)) return;
+                          if ((value || null) === task.start_date) return;
+                          if (value && task.deadline && value > task.deadline) {
+                            toast.error(t('errors:fields.deadline_before_start'));
+                            return;
+                          }
+                          save(task, { start_date: value || null }, { onSuccess: saved });
+                        }}
+                      />
+                      {task.start_date && (
+                        <IconButton
+                          label={t('board:task.clearStartDate')}
+                          icon={<X />}
+                          size="sm"
+                          className="max-sm:hidden"
+                          onClick={() => save(task, { start_date: null }, { onSuccess: saved })}
+                        />
+                      )}
+                    </div>
+                  ) : (
+                    <ReadOnly>
+                      <span className={cn(!task.start_date && 'text-muted')}>
+                        {task.start_date ? formatDate(task.start_date) : t('board:task.noStartDate')}
+                      </span>
+                    </ReadOnly>
+                  )
+                }
+              </Field>
+              <Field label={t('board:estimate.label')}>
+                {(id) =>
+                  canManage ? (
+                    <Input
+                      id={id}
+                      inputMode="decimal"
+                      value={
+                        estimateDraft ??
+                        (task.estimate_hours == null ? '' : formatNumber(task.estimate_hours))
+                      }
+                      placeholder={t('board:estimate.placeholder')}
+                      onFocus={() =>
+                        setEstimateDraft(task.estimate_hours == null ? '' : String(task.estimate_hours))
+                      }
+                      onChange={(e) => setEstimateDraft(e.target.value)}
+                      onBlur={commitEstimate}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') e.currentTarget.blur();
+                        if (e.key === 'Escape') {
+                          e.stopPropagation();
+                          setEstimateDraft(null);
+                          e.currentTarget.blur();
+                        }
+                      }}
+                      trailing={<span className="text-faint pr-2 text-xs">{t('board:estimate.unit')}</span>}
+                    />
+                  ) : (
+                    <ReadOnly>
+                      <Clock aria-hidden className="text-faint size-4 shrink-0" />
+                      <span className={cn(task.estimate_hours == null && 'text-muted')}>
+                        {task.estimate_hours == null
+                          ? t('board:estimate.none')
+                          : t('board:estimate.hours', {
+                              count: task.estimate_hours,
+                              value: formatNumber(task.estimate_hours),
+                            })}
+                      </span>
+                    </ReadOnly>
+                  )
+                }
+              </Field>
+              <Field label={t('board:labels.title')} className="col-span-2 sm:col-span-1">
+                {(id) => (
+                  <LabelField
+                    id={id}
+                    projectId={project.id}
+                    value={task.labels ?? []}
+                    canManage={canManage}
+                    readOnly={!canManage}
+                    onChange={saveLabels}
+                  />
+                )}
+              </Field>
               <dl className="border-line text-muted col-span-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 border-t pt-3 text-[13px] sm:col-span-1">
                 <dt>{t('board:task.createdBy')}</dt>
                 <dd className="text-ink flex min-w-0 items-center gap-1.5">
@@ -621,47 +806,65 @@ function TaskDetails({
                   <AiDraftPanel
                     ai={ai}
                     applyLabel={t('board:ai.applyToTask')}
-                    onApply={({ description, priority }) => {
+                    checklistAsSubtasks={canStatus}
+                    onApply={({ description, priority, checklist }) => {
                       setDescDraft(description);
                       setAiPriority(priority);
+                      // Kept checklist items become real subtasks right away.
+                      checklist.forEach((title) =>
+                        addSubtask.mutate(title.slice(0, 200), { onError: toastError }),
+                      );
                     }}
                   />
                 </div>
               </section>
+
+              <div className="mt-6 flex flex-col gap-6">
+                {detail ? (
+                  <>
+                    <Subtasks task={task} subtasks={detail.subtasks} canEdit={canStatus} />
+                    <Attachments
+                      task={task}
+                      attachments={detail.attachments}
+                      uploads={uploads}
+                      canManage={canManage}
+                      currentUserId={me?.id}
+                    />
+                  </>
+                ) : (
+                  <LoadingRegion className="flex flex-col gap-3">
+                    <Skeleton className="h-4 w-28" />
+                    <Skeleton className="h-9 w-full" />
+                    <Skeleton className="h-9 w-full" />
+                  </LoadingRegion>
+                )}
+              </div>
             </div>
           </div>
 
-          {/* ---------------------------------------------- tabs area (extension point) */}
-          <Tabs defaultValue="activity" className="mt-6">
+          {/* ---------------------------------------------- comments / history */}
+          <Tabs value={tab} onValueChange={setTab} className="mt-8 scroll-mt-4" ref={tabsRef}>
             <TabsList>
-              <TabsTrigger value="activity">
-                <History />
-                {t('board:task.tabs.activity')}
+              <TabsTrigger value="comments">
+                <MessageSquare />
+                {t('board:comments.title')}
+                <CountBadge count={task.comments_count ?? 0} />
+              </TabsTrigger>
+              <TabsTrigger value="history">
+                <HistoryIcon />
+                {t('board:history.title')}
               </TabsTrigger>
             </TabsList>
-            <TabsContent value="activity">
-              <ol className="flex flex-col gap-3">
-                <ActivityItem
-                  icon={<Plus />}
-                  text={t('board:task.activity.created', { name: displayName(task.created_by) })}
-                  time={task.created_at}
-                />
-                {task.updated_at.slice(0, 19) !== task.created_at.slice(0, 19) && (
-                  <ActivityItem
-                    icon={<Pencil />}
-                    text={t('board:task.activity.updated')}
-                    time={task.updated_at}
-                  />
-                )}
-                {task.completed_at && (
-                  <ActivityItem
-                    icon={<CheckCheck />}
-                    tone="success"
-                    text={t('board:task.activity.completed')}
-                    time={task.completed_at}
-                  />
-                )}
-              </ol>
+            <TabsContent value="comments">
+              <Comments
+                task={task}
+                canManage={canManage}
+                currentUserId={me?.id}
+                onDirtyChange={onCommentDirty}
+              />
+            </TabsContent>
+            <TabsContent value="history">
+              <History taskId={task.id} />
             </TabsContent>
           </Tabs>
         </div>
@@ -697,34 +900,4 @@ function Field({
 
 function ReadOnly({ children }: { children: ReactNode }) {
   return <div className="text-ink flex min-h-9 min-w-0 items-center gap-2 text-sm">{children}</div>;
-}
-
-function ActivityItem({
-  icon,
-  text,
-  time,
-  tone,
-}: {
-  icon: ReactNode;
-  text: string;
-  time: string;
-  tone?: 'success';
-}) {
-  return (
-    <li className="flex items-start gap-3 text-[13px] leading-5">
-      <span
-        aria-hidden
-        className={cn(
-          'mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full [&>svg]:size-3',
-          tone === 'success' ? 'bg-success-soft text-success-ink' : 'bg-subtle text-muted',
-        )}
-      >
-        {icon}
-      </span>
-      <span className="text-ink min-w-0 flex-1">{text}</span>
-      <time dateTime={time} title={formatDateTime(time)} className="text-faint shrink-0">
-        {formatRelative(time)}
-      </time>
-    </li>
-  );
 }

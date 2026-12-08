@@ -1,4 +1,11 @@
-import { CalendarClock, FolderKanban, Plus, SearchX, UsersRound } from 'lucide-react';
+import {
+  CalendarClock,
+  FolderKanban,
+  MessageSquare,
+  Plus,
+  SearchX,
+  UsersRound,
+} from 'lucide-react';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -228,6 +235,15 @@ function ProjectCard({ project }: { project: Project }) {
           <UsersRound aria-hidden className="text-faint size-4" />
           {t('common:counts.members', { count: project.member_count })}
         </span>
+        {(project.unread_messages ?? 0) > 0 && (
+          <Link
+            to={routes.project(project.id, 'chat')}
+            className="text-ink relative z-10 inline-flex items-center gap-1.5 rounded-sm font-medium hover:underline"
+          >
+            <MessageSquare aria-hidden className="size-4" />
+            {t('chat:unreadBadge', { count: project.unread_messages })}
+          </Link>
+        )}
         <span
           className={cn(
             'inline-flex items-center gap-1.5',

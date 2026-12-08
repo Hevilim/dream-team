@@ -13,7 +13,15 @@ from app.schemas.tasks import TaskOut
 from app.schemas.users import UserPublic
 
 ActionType = Literal[
-    "create_task", "update_task", "delete_task", "add_subtasks", "post_chat_message"
+    "create_task",
+    "update_task",
+    "delete_task",
+    "add_subtasks",
+    "post_chat_message",
+    # Only the site-wide assistant proposes these:
+    "create_project",
+    "accept_invitation",
+    "reject_invitation",
 ]
 ProposalStatusLiteral = Literal["pending", "applied", "dismissed", "expired"]
 
@@ -30,6 +38,27 @@ class AssistantChatIn(RequestModel):
     )
 
 
+class AssistantPageIn(RequestModel):
+    path: Annotated[str, StringConstraints(max_length=300)] = Field(
+        description="The frontend path the user is on, e.g. `/app/projects/<id>/board`"
+    )
+    project_id: uuid.UUID | None = Field(
+        default=None,
+        description="The project shown on this page; its snapshot is added when the caller "
+        "can open it (ignored otherwise)",
+    )
+
+
+class GlobalAssistantChatIn(AssistantChatIn):
+    page: AssistantPageIn | None = Field(
+        default=None, description="Where the user is right now, so 'what should I do here?' works"
+    )
+
+
+class SuggestionsOut(ApiModel):
+    suggestions: list[str] = Field(description="3 or 4 short starter questions, localized")
+
+
 class ProposalAction(ApiModel):
     type: ActionType
     summary: str = Field(description="One human line in the user's language, built by the server")
@@ -42,6 +71,8 @@ class ProposalResult(ApiModel):
     ok: bool
     error: str | None = None
     task_id: uuid.UUID | None = None
+    project_id: uuid.UUID | None = None
+    team_id: uuid.UUID | None = None
 
 
 class ProposalOut(ApiModel):
@@ -66,6 +97,13 @@ class AppliedAction(ApiModel):
     type: ActionType
     ok: bool
     task: TaskOut | None = None
+    project_id: uuid.UUID | None = Field(
+        default=None, description="The created project (`create_project`)"
+    )
+    team_id: uuid.UUID | None = Field(
+        default=None,
+        description="The team of the invitation (`accept_invitation`, `reject_invitation`)",
+    )
     error: str | None = Field(default=None, description="Error code when `ok` is false")
 
 
@@ -87,7 +125,10 @@ class ConversationMessageOut(ApiModel):
 
 
 class ConversationOut(ConversationSummary):
-    project_id: uuid.UUID
+    scope: Literal["project", "global"] = Field(
+        description="`global`: a conversation with the site-wide assistant (no `project_id`)"
+    )
+    project_id: uuid.UUID | None = None
     messages: list[ConversationMessageOut]
 
 

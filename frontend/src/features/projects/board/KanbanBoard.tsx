@@ -24,14 +24,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { toastError } from '@/api/errors';
+import { useProjectLabels } from '@/api/taskExtras';
 import { useCreateTask, useMoveTask } from '@/api/tasks';
-import { TASK_STATUSES, type Project, type Task, type TaskStatus } from '@/api/types';
+import { TASK_STATUSES, type Label, type Project, type Task, type TaskStatus } from '@/api/types';
 import { StatusDot } from '@/components/ui/Badge';
 import { Input } from '@/components/ui/Input';
 import { IconButton } from '@/components/ui/IconButton';
 import { Spinner } from '@/components/ui/Spinner';
 import { cn } from '@/lib/cn';
 import { canMoveTask } from '../lib';
+import { LabelChip } from '../task/labels';
 import { cardClass, TaskCard, TaskCardBody } from './TaskCard';
 
 type Columns = Record<TaskStatus, string[]>;
@@ -119,6 +121,8 @@ export interface KanbanBoardProps {
   currentUserId?: string;
   onOpenTask: (task: Task) => void;
   onDeleteTask: (task: Task) => void;
+  /** Quick add → "More options": open the full dialog with what was typed. */
+  onExpandCreate?: (title: string, status: TaskStatus) => void;
 }
 
 /** Three-column kanban with drag & drop between and within columns (FR-15…18, AC-10). */
@@ -131,6 +135,7 @@ export function KanbanBoard({
   currentUserId,
   onOpenTask,
   onDeleteTask,
+  onExpandCreate,
 }: KanbanBoardProps) {
   const { t } = useTranslation();
   const move = useMoveTask();
@@ -373,6 +378,7 @@ export function KanbanBoard({
             onOpenTask={onOpenTask}
             onMove={moveTo}
             onDeleteTask={onDeleteTask}
+            onExpandCreate={onExpandCreate}
           />
         ))}
       </div>
@@ -408,6 +414,7 @@ interface ColumnProps {
   onOpenTask: (task: Task) => void;
   onMove: (task: Task, status: TaskStatus) => void;
   onDeleteTask: (task: Task) => void;
+  onExpandCreate?: (title: string, status: TaskStatus) => void;
 }
 
 function Column({
@@ -423,6 +430,7 @@ function Column({
   onOpenTask,
   onMove,
   onDeleteTask,
+  onExpandCreate,
 }: ColumnProps) {
   const { t } = useTranslation();
   const { setNodeRef, isOver } = useDroppable({ id: columnId(status) });
@@ -463,7 +471,21 @@ function Column({
         )}
       </header>
 
-      {adding && <QuickAdd project={project} status={status} onClose={() => setAdding(false)} />}
+      {adding && (
+        <QuickAdd
+          project={project}
+          status={status}
+          onClose={() => setAdding(false)}
+          onExpand={
+            onExpandCreate
+              ? (title) => {
+                  setAdding(false);
+                  onExpandCreate(title, status);
+                }
+              : undefined
+          }
+        />
+      )}
 
       <SortableContext items={ids} strategy={verticalListSortingStrategy}>
         <ul
@@ -508,27 +530,51 @@ function Column({
 }
 
 /** Inline "type a title, press Enter" form at the top of a column (managers). */
+/** `#label` tokens of the quick-add text that name a project label (longest names first). */
+function parseLabels(text: string, labels: Label[] | undefined): { title: string; found: Label[] } {
+  let rest = text;
+  const found: Label[] = [];
+  const sorted = [...(labels ?? [])].sort((a, b) => b.name.length - a.name.length);
+  for (const label of sorted) {
+    const escaped = label.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp(`(^|\\s)#${escaped}(?=\\s|$)`, 'iu');
+    if (re.test(rest)) {
+      found.push(label);
+      rest = rest.replace(re, ' ');
+    }
+  }
+  return { title: rest.replace(/\s+/g, ' ').trim(), found: found.slice(0, 10) };
+}
+
 function QuickAdd({
   project,
   status,
   onClose,
+  onExpand,
 }: {
   project: Project;
   status: TaskStatus;
   onClose: () => void;
+  onExpand?: (title: string) => void;
 }) {
   const { t } = useTranslation();
   const create = useCreateTask(project.id);
+  const labels = useProjectLabels(project.id);
   const [title, setTitle] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
-  const tooLong = title.trim().length > 200;
+  const parsed = parseLabels(title, labels.data);
+  const tooLong = parsed.title.length > 200;
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    const value = title.trim();
+    const value = parsed.title;
     if (!value || tooLong || create.isPending) return;
     create.mutate(
-      { title: value, status },
+      {
+        title: value,
+        status,
+        ...(parsed.found.length ? { label_ids: parsed.found.map((l) => l.id) } : {}),
+      },
       {
         onSuccess: () => {
           toast.success(t('board:toast.created'));
@@ -560,7 +606,9 @@ function QuickAdd({
             onClose();
           }
         }}
-        onBlur={() => {
+        onBlur={(e) => {
+          // Clicking "More options" must not close the form first.
+          if (e.relatedTarget?.closest('[data-quick-add]')) return;
           if (!title.trim() && !create.isPending) onClose();
         }}
         trailing={
@@ -571,9 +619,31 @@ function QuickAdd({
           ) : undefined
         }
       />
-      <p className={cn('mt-1 px-1 text-xs', tooLong ? 'text-danger-ink' : 'text-faint')}>
-        {tooLong ? t('errors:fieldSpecific.title.too_long') : t('board:quickAdd.hint')}
-      </p>
+      {parsed.found.length > 0 && (
+        <div className="mt-1.5 flex flex-wrap gap-1 px-0.5">
+          {parsed.found.map((l) => (
+            <LabelChip key={l.id} label={l} size="sm" />
+          ))}
+        </div>
+      )}
+      <div className="mt-1 flex items-start justify-between gap-2 px-1" data-quick-add>
+        <p className={cn('text-xs', tooLong ? 'text-danger-ink' : 'text-faint')}>
+          {tooLong
+            ? t('errors:fieldSpecific.title.too_long')
+            : (labels.data?.length ?? 0) > 0
+              ? t('board:quickAdd.hintLabels')
+              : t('board:quickAdd.hint')}
+        </p>
+        {onExpand && (
+          <button
+            type="button"
+            onClick={() => onExpand(title.trim())}
+            className="link text-muted hover:text-ink shrink-0 text-xs font-medium"
+          >
+            {t('board:quickAdd.more')}
+          </button>
+        )}
+      </div>
     </form>
   );
 }

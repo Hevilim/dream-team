@@ -25,7 +25,9 @@
     "copied": "Message copied",
     "a11y": "{{name}}, {{time}}:",
     "sending": "Sending…",
-    "failed": "Not sent"
+    "failed": "Not sent",
+    "reply": "Reply",
+    "edited": "edited"
   },
   "delete": {
     "title": "Delete this message?",
@@ -35,12 +37,21 @@
   },
   "composer": {
     "label": "Message",
-    "placeholder": "Write a message…",
+    "placeholder": "Write a message… Type @ to mention someone",
     "send": "Send",
-    "hint": "<k>Enter</k> to send · <k>Shift</k> + <k>Enter</k> for a new line",
+    "hint": "<k>Enter</k> to send · <k>Shift</k> + <k>Enter</k> for a new line · <k>↑</k> to edit your last message",
     "counter": "{{used}} / {{max}}",
     "tooLong_one": "{{formatted}} character over the limit",
-    "tooLong_other": "{{formatted}} characters over the limit"
+    "tooLong_other": "{{formatted}} characters over the limit",
+    "attach": "Attach",
+    "attachFile": "Photo or file",
+    "createPoll": "Poll",
+    "editing": "Editing message",
+    "editPlaceholder": "Edit the message",
+    "editHint": "<k>Enter</k> to save · <k>Esc</k> to cancel",
+    "replyingTo": "Reply to {{name}}",
+    "cancelEdit": "Cancel editing",
+    "cancelReply": "Cancel reply"
   },
   "summary": {
     "button": "Summarise",
@@ -73,5 +84,149 @@
       "genericTitle": "Couldn't summarise the chat",
       "genericText": "Check your connection and try again."
     }
+  },
+  "unreadDivider": "New messages",
+  "unreadBadge_one": "{{count}} unread message",
+  "unreadBadge_other": "{{count}} unread messages",
+  "ai": {
+    "badge": "AI"
+  },
+  "reply": {
+    "attachment": "Attachment",
+    "jump": "Show the message from {{name}}"
+  },
+  "attachments": {
+    "label": "Files to send",
+    "open": "Open {{name}}",
+    "download": "Download {{name}}",
+    "count_one": "{{count}} file",
+    "count_other": "{{count}} files",
+    "drop": "Drop files to attach them",
+    "empty": "The file is empty.",
+    "ready": "Ready",
+    "rejected": "{{name}} can't be attached. {{reason}}",
+    "remove": "Remove {{name}}",
+    "tooMany_one": "A message can carry up to {{count}} file.",
+    "tooMany_other": "A message can carry up to {{count}} files.",
+    "uploading": "Uploading {{name}}",
+    "waiting": "Uploading files… The message can be sent when they're done."
+  },
+  "jump": {
+    "loading_one": "Looking further back… {{count}} message loaded",
+    "loading_other": "Looking further back… {{count}} messages loaded",
+    "notFound": "That message is too far back in the history or was deleted."
+  },
+  "mentions": {
+    "label": "People to mention",
+    "aiHint": "Ask the AI assistant, it answers here in the chat"
+  },
+  "pinned": {
+    "all": "All pinned messages",
+    "barOne": "Pinned message",
+    "barMany": "Pinned message {{n}} of {{total}}",
+    "count_one": "{{count}} pinned message",
+    "count_other": "{{count}} pinned messages",
+    "emptyTitle": "Nothing is pinned",
+    "emptyManager": "Pin decisions, links and deadlines from the message menu so nobody has to scroll for them.",
+    "emptyMember": "Project managers can pin important messages here.",
+    "pin": "Pin",
+    "unpin": "Unpin",
+    "pinnedToast": "Message pinned",
+    "unpinnedToast": "Message unpinned",
+    "poll": "Poll: {{question}}",
+    "title": "Pinned messages"
+  },
+  "poll": {
+    "change": "Change vote",
+    "close": "Close poll",
+    "closed": "Closed",
+    "closedError": "This poll was closed before your vote reached it.",
+    "closedMeta_one": "Final result · {{count}} person voted",
+    "closedMeta_other": "Final result · {{count}} people voted",
+    "closedToast": "Poll closed",
+    "closeTitle": "Close this poll?",
+    "closeText": "Nobody will be able to vote or change their vote. The results stay in the chat.",
+    "created": "Poll posted",
+    "multipleMeta_one": "Several answers allowed · {{count}} person voted",
+    "multipleMeta_other": "Several answers allowed · {{count}} people voted",
+    "singleMeta_one": "One answer · {{count}} person voted",
+    "singleMeta_other": "One answer · {{count}} people voted",
+    "results": "Results",
+    "retract": "Take back my vote",
+    "vote": "Vote",
+    "yourVote": "Your vote",
+    "form": {
+      "title": "New poll",
+      "description": "Everyone in the project sees it in the chat and can vote.",
+      "question": "Question",
+      "questionPlaceholder": "For example: when do we rehearse the defence?",
+      "options": "Options",
+      "option": "Option {{n}}",
+      "addOption": "Add option",
+      "removeOption": "Remove option {{n}}",
+      "maxOptions": "A poll can have up to {{count}} options.",
+      "multiple": "Allow several answers",
+      "multipleHint": "People can tick more than one option.",
+      "submit": "Post poll",
+      "tooFew": "Fill in at least two options.",
+      "duplicate": "This option is already in the list."
+    }
+  },
+  "reactions": {
+    "add": "Add reaction",
+    "pick": "Reactions",
+    "label": "Reactions",
+    "who": "Who reacted",
+    "chip_one": "{{emoji}} {{count}}: {{names}}",
+    "chip_other": "{{emoji}} {{count}}: {{names}}",
+    "andMore_one": "{{names}} and {{count}} more",
+    "andMore_other": "{{names}} and {{count}} more"
+  },
+  "search": {
+    "label": "Search in chat",
+    "placeholder": "Search messages",
+    "hint": "Type at least two letters. The search covers the latest 2000 messages.",
+    "results": "Search results",
+    "count_one": "{{count}} message found",
+    "count_other": "{{count}} messages found",
+    "countMax": "The 30 newest matches. Add a word to narrow it down.",
+    "emptyTitle": "Nothing found",
+    "emptyText": "No messages contain “{{q}}”. Try another word or spelling."
+  },
+  "system": {
+    "someone": "Someone",
+    "projectCreated": "{{name}} created the project",
+    "projectCreatedSelf": "You created the project",
+    "memberJoined": "{{name}} joined the project",
+    "memberJoinedSelf": "You joined the project",
+    "memberLeft": "{{name}} left the project",
+    "memberLeftSelf": "You left the project",
+    "taskDone": "{{name}} completed <task>“{{title}}”</task>",
+    "taskDoneSelf": "You completed <task>“{{title}}”</task>",
+    "aiLimit": "The AI couldn't answer: today's AI limit is used up.",
+    "aiUnavailable": "The AI didn't answer this time. Try asking again in a minute.",
+    "showQuestion": "Show the question"
+  },
+  "translate": {
+    "action": "Translate",
+    "hide": "Hide translation",
+    "loading": "Translating…",
+    "showOriginal": "Hide",
+    "same": "This message is already in your language.",
+    "limit": "Today's AI limit is used up, so translation isn't available until tomorrow.",
+    "unavailable": "Translation isn't available right now.",
+    "from": {
+      "en": "Translated from English",
+      "ru": "Translated from Russian",
+      "kk": "Translated from Kazakh"
+    },
+    "fromOther": "Translated by AI"
+  },
+  "typing": {
+    "one": "{{name}} is typing",
+    "two": "{{a}} and {{b}} are typing",
+    "many_one": "{{a}}, {{b}} and {{count}} more are typing",
+    "many_other": "{{a}}, {{b}} and {{count}} more are typing",
+    "ai": "DreamTeam AI is writing an answer"
   }
 }

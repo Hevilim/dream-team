@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, ChevronsUpDown, SearchX } from 'lucide-react';
+import { ArrowDown, ArrowUp, CheckSquare, ChevronsUpDown, SearchX } from 'lucide-react';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PRIORITIES, TASK_STATUSES, type Task } from '@/api/types';
@@ -9,10 +9,11 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { Select } from '@/components/ui/Select';
 import { Table, type Column } from '@/components/ui/Table';
 import { cn } from '@/lib/cn';
-import { formatDay, useFormat } from '@/lib/format';
+import { formatDay, formatNumber, useFormat } from '@/lib/format';
 import { useIsDesktop } from '@/lib/hooks';
 import { displayName } from '@/lib/user';
 import { deadlineTone } from '../lib';
+import { CardLabels } from './cardMeta';
 import { SORT_KEYS, type BoardFilterState, type SortDir, type SortKey } from './useBoardFilters';
 
 const comparators: Record<SortKey, (a: Task, b: Task) => number> = {
@@ -22,13 +23,16 @@ const comparators: Record<SortKey, (a: Task, b: Task) => number> = {
   priority: (a, b) => PRIORITIES.indexOf(b.priority) - PRIORITIES.indexOf(a.priority),
   assignee: (a, b) => displayName(a.assignee).localeCompare(displayName(b.assignee)),
   deadline: (a, b) => (a.deadline ?? '').localeCompare(b.deadline ?? ''),
+  estimate: (a, b) => (a.estimate_hours ?? 0) - (b.estimate_hours ?? 0),
 };
 
 function sortTasks(tasks: Task[], key: SortKey, dir: SortDir): Task[] {
   const sign = dir === 'desc' ? -1 : 1;
   // Tasks without the sorted value always go last, whatever the direction.
   const missing = (task: Task) =>
-    (key === 'deadline' && !task.deadline) || (key === 'assignee' && !task.assignee);
+    (key === 'deadline' && !task.deadline) ||
+    (key === 'assignee' && !task.assignee) ||
+    (key === 'estimate' && task.estimate_hours == null);
   return [...tasks].sort(
     (a, b) =>
       Number(missing(a)) - Number(missing(b)) ||
@@ -57,6 +61,7 @@ export function TaskListView({ tasks, state, onOpenTask }: TaskListViewProps) {
     priority: t('common:priority.label'),
     assignee: t('board:task.assignee'),
     deadline: t('board:task.deadline'),
+    estimate: t('board:estimate.label'),
   };
 
   const header = (key: SortKey) => {
@@ -90,21 +95,32 @@ export function TaskListView({ tasks, state, onOpenTask }: TaskListViewProps) {
       cell: (task) => <span className="line-clamp-2 font-medium break-words">{task.title}</span>,
     },
     {
+      key: 'labels',
+      header: t('board:labels.title'),
+      className: 'w-40',
+      cell: (task) =>
+        task.labels?.length ? (
+          <CardLabels labels={task.labels} className="mb-0" />
+        ) : (
+          <span className="text-faint">{t('board:list.none')}</span>
+        ),
+    },
+    {
       key: 'status',
       header: header('status'),
-      className: 'w-40',
+      className: 'w-36',
       cell: (task) => <StatusBadge status={task.status} />,
     },
     {
       key: 'priority',
       header: header('priority'),
-      className: 'w-36',
+      className: 'w-28',
       cell: (task) => <PriorityBadge priority={task.priority} />,
     },
     {
       key: 'assignee',
       header: header('assignee'),
-      className: 'w-56',
+      className: 'w-48',
       cell: (task) =>
         task.assignee ? (
           <span className="inline-flex max-w-full min-w-0 items-center gap-2">
@@ -116,9 +132,45 @@ export function TaskListView({ tasks, state, onOpenTask }: TaskListViewProps) {
         ),
     },
     {
+      key: 'subtasks',
+      header: t('board:subtasks.title'),
+      className: 'w-24',
+      cell: (task) =>
+        task.subtasks_total ? (
+          <span
+            className={cn(
+              'tabular inline-flex items-center gap-1.5 whitespace-nowrap',
+              task.subtasks_done === task.subtasks_total && 'text-success-ink',
+            )}
+            aria-label={t('board:subtasks.progressLabel', {
+              done: task.subtasks_done,
+              total: task.subtasks_total,
+            })}
+          >
+            <CheckSquare aria-hidden className="size-3.5" />
+            {task.subtasks_done}/{task.subtasks_total}
+          </span>
+        ) : (
+          <span className="text-faint">{t('board:list.none')}</span>
+        ),
+    },
+    {
+      key: 'estimate',
+      header: header('estimate'),
+      className: 'w-24',
+      cell: (task) =>
+        task.estimate_hours == null ? (
+          <span className="text-faint">{t('board:list.none')}</span>
+        ) : (
+          <span className="tabular whitespace-nowrap">
+            {t('board:estimate.short', { value: formatNumber(task.estimate_hours) })}
+          </span>
+        ),
+    },
+    {
       key: 'deadline',
       header: header('deadline'),
-      className: 'w-36',
+      className: 'w-28',
       cell: (task) => {
         if (!task.deadline) return <span className="text-faint">{t('common:noDeadline')}</span>;
         const tone = deadlineTone(task.deadline, task.status === 'done');

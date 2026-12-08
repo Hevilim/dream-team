@@ -24,7 +24,8 @@
     "team_removed": "Сізді <b>{{team}}</b> командасынан шығарды",
     "task_comment": "<b>{{actor}}</b> <b>{{task}}</b> тапсырмасына пікір қалдырды",
     "mention": "<b>{{actor}}</b> сізді <b>{{task}}</b> тапсырмасында атап өтті",
-    "mention_chat": "<b>{{actor}}</b> сізді <b>{{project}}</b> жобасының чатында атап өтті"
+    "mention_chat": "<b>{{actor}}</b> сізді <b>{{project}}</b> жобасының чатында атап өтті",
+    "achievement_unlocked": "Сіз жаңа жетістікке жеттіңіз"
   },
   "details": {
     "changed": "Өзгергені: {{fields}}",

@@ -1,4 +1,4 @@
-import { ChevronDown, FilterX, FolderKanban, ListChecks, SearchX } from 'lucide-react';
+import { CheckSquare, ChevronDown, FilterX, FolderKanban, ListChecks, SearchX } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -14,10 +14,12 @@ import {
 } from '@/api/types';
 import { Page } from '@/components/layout/Page';
 import { DeadlineLabel } from '@/components/tasks/DeadlineLabel';
+import { LabelChip } from '@/components/tasks/labels';
 import { TaskStatusMenu } from '@/components/tasks/TaskStatusMenu';
 import { byUrgency, deadlineBucket, type DeadlineBucket } from '@/components/tasks/taskTime';
 import { PriorityBadge, StatusDot } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { DatePicker } from '@/components/ui/DatePicker';
 import { EmptyState, ErrorState } from '@/components/ui/EmptyState';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Select } from '@/components/ui/Select';
@@ -60,8 +62,11 @@ export default function MyTasksPage() {
   const status = oneOf(params.get('status'), TASK_STATUSES);
   const priority = oneOf(params.get('priority'), PRIORITIES);
   const projectId = params.get('project') || undefined;
+  const isDate = (v: string | null) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : undefined);
+  const dueFrom = isDate(params.get('due_from'));
+  const dueTo = isDate(params.get('due_to'));
   const groupBy = oneOf(params.get('group'), GROUP_BY) ?? 'status';
-  const filtered = Boolean(status || priority || projectId);
+  const filtered = Boolean(status || priority || projectId || dueFrom || dueTo);
 
   const setParam = (key: string, value: string | undefined) =>
     setParams(
@@ -77,7 +82,7 @@ export default function MyTasksPage() {
     setParams(
       (prev) => {
         const next = new URLSearchParams(prev);
-        ['status', 'priority', 'project'].forEach((k) => next.delete(k));
+        ['status', 'priority', 'project', 'due_from', 'due_to'].forEach((k) => next.delete(k));
         return next;
       },
       { replace: true },
@@ -85,7 +90,13 @@ export default function MyTasksPage() {
 
   // Unfiltered list: project options + "nothing assigned at all" vs "nothing matches".
   const all = useMyTasks();
-  const filters: MyTaskFilters = { status, priority, project_id: projectId };
+  const filters: MyTaskFilters = {
+    status,
+    priority,
+    project_id: projectId,
+    due_from: dueFrom,
+    due_to: dueTo,
+  };
   const query = useMyTasks(filtered ? filters : {});
 
   const projectOptions = useMemo(() => {
@@ -103,9 +114,13 @@ export default function MyTasksPage() {
         (task) =>
           (!status || task.status === status) &&
           (!priority || task.priority === priority) &&
-          (!projectId || task.project_id === projectId),
+          (!projectId || task.project_id === projectId) &&
+          (!(dueFrom || dueTo) ||
+            (task.deadline !== null &&
+              (!dueFrom || task.deadline >= dueFrom) &&
+              (!dueTo || task.deadline <= dueTo))),
       ),
-    [query.data, status, priority, projectId],
+    [query.data, status, priority, projectId, dueFrom, dueTo],
   );
 
   const groups = useMemo<TaskGroup[]>(() => {
@@ -194,6 +209,29 @@ export default function MyTasksPage() {
             onValueChange={(v) => setParam('project', v === 'all' ? undefined : v)}
             options={[{ value: 'all', label: t('tasks:filters.allProjects') }, ...projectOptions]}
           />
+          <div
+            role="group"
+            aria-label={t('tasks:filters.dueRange')}
+            className="col-span-2 flex items-center gap-1.5"
+          >
+            <DatePicker
+              className="h-8 min-w-0 flex-1 sm:w-38 sm:flex-none"
+              aria-label={t('tasks:filters.dueFrom')}
+              value={dueFrom ?? ''}
+              max={dueTo}
+              onChange={(v) => setParam('due_from', isDate(v))}
+            />
+            <span aria-hidden className="text-faint text-sm">
+              -
+            </span>
+            <DatePicker
+              className="h-8 min-w-0 flex-1 sm:w-38 sm:flex-none"
+              aria-label={t('tasks:filters.dueTo')}
+              value={dueTo ?? ''}
+              min={dueFrom}
+              onChange={(v) => setParam('due_to', isDate(v))}
+            />
+          </div>
           {filtered && (
             <Button
               variant="ghost"
@@ -352,6 +390,39 @@ function TaskRow({ task }: { task: Task }) {
         </Link>
         {excerpt && (
           <p className="text-muted mt-0.5 line-clamp-2 text-[13px] md:line-clamp-1">{excerpt}</p>
+        )}
+        {((task.labels?.length ?? 0) > 0 || (task.subtasks_total ?? 0) > 0) && (
+          <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-1.5">
+            {task.subtasks_total > 0 && (
+              <span
+                className={cn(
+                  'tabular text-2xs inline-flex h-5 items-center gap-1 font-medium',
+                  task.subtasks_done === task.subtasks_total ? 'text-success-ink' : 'text-muted',
+                )}
+                title={t('board:subtasks.progressLabel', {
+                  done: task.subtasks_done,
+                  total: task.subtasks_total,
+                })}
+              >
+                <CheckSquare aria-hidden className="size-3" />
+                <span className="sr-only">
+                  {t('board:subtasks.progressLabel', {
+                    done: task.subtasks_done,
+                    total: task.subtasks_total,
+                  })}
+                </span>
+                <span aria-hidden>
+                  {task.subtasks_done}/{task.subtasks_total}
+                </span>
+              </span>
+            )}
+            {task.labels.slice(0, 4).map((l) => (
+              <LabelChip key={l.id} label={l} size="sm" className="relative z-10" />
+            ))}
+            {task.labels.length > 4 && (
+              <span className="text-muted text-2xs font-medium">+{task.labels.length - 4}</span>
+            )}
+          </div>
         )}
       </div>
       <div className="max-md:mt-3 max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-3 max-md:gap-y-2 md:contents">

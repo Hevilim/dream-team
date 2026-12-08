@@ -249,6 +249,43 @@ Announcements: `GET /announcements/active` (any user) → `Announcement[]`; admi
 
 ---
 
+## F. Global assistant
+
+A site-wide helper available on every page, not tied to one project. Same machinery as C1 (SSE, tool loop,
+stored conversations, confirm-to-apply proposals, metering, dash sanitiser, prompt caching). Usage feature
+`assistant_global`; limits and error codes exactly as for the other AI features (daily per-user cap, demo cap,
+global budget → 429 `ai_limit_reached`; AI off or upstream failure → 503 / `error {code: "ai_unavailable"}`).
+
+| Method | Path | Body / query | Result |
+|---|---|---|---|
+| POST | `/ai/assistant/chat` | `{ messages: {role: 'user'|'assistant', content /* 1..4000 */}[] /* 1..40, last from user */, conversation_id?: string, page?: { path: string /* ≤300 */, project_id?: string } }` | `text/event-stream` |
+| GET | `/ai/assistant/conversations` | | `{ id, title, updated_at }[]` (my global conversations, newest first) |
+| GET | `/ai/conversations/{id}` | | as in C1, plus `scope: 'project'|'global'`; `project_id` is omitted for global conversations |
+| DELETE | `/ai/conversations/{id}` | | 204 (works for both kinds) |
+| GET | `/ai/assistant/suggestions?path=` | | `{ suggestions: string[] /* 3 or 4, user's language */ }`, no model call, no quota |
+
+SSE events are those of C1: `delta {text}`, `tool {name, label}`, at most one `proposal {id, actions, expires_at}`,
+then `done {usage: {input_tokens, output_tokens}, conversation_id, title}` or `error {code}`. After the first `done`
+always send `conversation_id`. A global conversation cannot be continued through `/projects/{id}/ai/chat` and vice
+versa (404).
+
+`page` tells the assistant where the user is. If `page.project_id` (or a `/app/projects/{id}/...` path) names a
+project the caller can open, that project's snapshot is added; otherwise it is ignored silently.
+
+Tools (all scoped to the caller exactly like the HTTP endpoints; invisible things do not exist). Read:
+`list_my_projects`, `get_project`, `list_tasks(project_id?, filters)`, `get_task`, `list_my_tasks`, `search`,
+`list_invitations`, `get_dashboard(project_id)`. Write (proposal only): `create_project`, `create_tasks`
+(only in a project the caller manages), `update_task`, `accept_invitation`, `reject_invitation`.
+
+Proposals are applied/dismissed with the C1 endpoints. A global proposal has no project; new action types and
+payloads: `create_project {name, description, start_date, deadline, template_key|null}`,
+`accept_invitation` / `reject_invitation {invitation_id, team_id, team_name}`; `create_task` and `update_task`
+payloads additionally carry `project_id` and `project_name`, and their `summary` names the project.
+`applied[]` items (and stored `results`) gain `project_id` (`create_project`) and `team_id` (invitation actions).
+Every action is re-checked as the caller when applied.
+
+---
+
 ## § Implementation notes (backend v2.0)
 
 Written by the backend lead after implementing everything above. This section lists every

@@ -1,7 +1,7 @@
-import { AlarmClock, ChevronDown, UserRound, UsersRound, X } from 'lucide-react';
+import { AlarmClock, ChevronDown, Tag, UserRound, UserRoundX, UsersRound, X } from 'lucide-react';
 import { forwardRef, useMemo, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { ProjectMember } from '@/api/types';
+import type { Label, ProjectMember } from '@/api/types';
 import {
   DropdownMenu,
   DropdownMenuCheckItem,
@@ -11,6 +11,8 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/Popover';
 import { SearchInput } from '@/components/ui/SearchInput';
 import { cn } from '@/lib/cn';
+import { UNASSIGNED } from '../lib';
+import { LabelList } from '../task/labels';
 import { MemberList } from '../task/MemberPicker';
 import { usePriorityOptions } from '../task/options';
 import type { BoardFilterState } from './useBoardFilters';
@@ -55,6 +57,8 @@ const Chip = forwardRef<HTMLButtonElement, ChipProps>(function Chip(
 export interface BoardFiltersProps {
   state: BoardFilterState;
   members: ProjectMember[] | undefined;
+  /** Project labels (label filter). */
+  labels?: Label[];
   currentUserId?: string;
   /** "12 of 30" summary when filters hide something. */
   shown: number;
@@ -62,11 +66,20 @@ export interface BoardFiltersProps {
 }
 
 /** Filter bar shared by the board and the list view (FR-19). */
-export function BoardFilters({ state, members, currentUserId, shown, total }: BoardFiltersProps) {
+export function BoardFilters({
+  state,
+  members,
+  labels,
+  currentUserId,
+  shown,
+  total,
+}: BoardFiltersProps) {
   const { t } = useTranslation();
   const { filters } = state;
   const priorityOptions = usePriorityOptions();
   const selectedAssignees = useMemo(() => new Set(filters.assignees), [filters.assignees]);
+  const selectedLabels = useMemo(() => new Set(filters.labels), [filters.labels]);
+  const noAssignee = filters.assignees.includes(UNASSIGNED);
 
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-2 lg:flex-row lg:items-center">
@@ -128,6 +141,37 @@ export function BoardFilters({ state, members, currentUserId, shown, total }: Bo
           </DropdownMenuContent>
         </DropdownMenu>
 
+        {(labels?.length ?? 0) > 0 && (
+          <Popover>
+            <PopoverTrigger asChild>
+              <Chip
+                active={filters.labels.length > 0}
+                count={filters.labels.length}
+                icon={<Tag aria-hidden />}
+                caret
+              >
+                {t('board:labels.title')}
+              </Chip>
+            </PopoverTrigger>
+            <PopoverContent align="start" className="w-72">
+              <LabelList
+                labels={labels}
+                selected={selectedLabels}
+                label={t('board:labels.title')}
+                onToggle={(l) => state.toggleLabel(l.id)}
+              />
+            </PopoverContent>
+          </Popover>
+        )}
+
+        <Chip
+          active={noAssignee}
+          aria-pressed={noAssignee}
+          icon={<UserRoundX aria-hidden />}
+          onClick={state.toggleUnassigned}
+        >
+          {t('board:filters.noAssignee')}
+        </Chip>
         <Chip
           active={filters.mine}
           aria-pressed={filters.mine}

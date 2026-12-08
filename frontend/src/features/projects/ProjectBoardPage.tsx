@@ -1,12 +1,13 @@
 import { ChartGantt, ListChecks, Plus, Rows3, Sparkles, SquareKanban } from 'lucide-react';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { routes } from '@/app/navigation';
 import { useProjectMembers } from '@/api/projects';
+import { useProjectLabels } from '@/api/taskExtras';
 import { useDeleteTask, useProjectTasks } from '@/api/tasks';
-import type { Task } from '@/api/types';
+import type { Task, TaskStatus } from '@/api/types';
 import { Button } from '@/components/ui/Button';
 import { useConfirm } from '@/components/ui/ConfirmDialog';
 import { EmptyState, ErrorState } from '@/components/ui/EmptyState';
@@ -32,6 +33,7 @@ export default function ProjectBoardPage() {
   const [params, setParams] = useSearchParams();
   const query = useProjectTasks(project.id);
   const members = useProjectMembers(project.id);
+  const labels = useProjectLabels(project.id);
   const state = useBoardFilters();
   const { taskId, openTask, closeTask } = useTaskParam();
   const remove = useDeleteTask();
@@ -44,6 +46,8 @@ export default function ProjectBoardPage() {
   );
 
   const creating = canManage && params.get('new') === '1';
+  /** Prefill from quick add → "More options". */
+  const [prefill, setPrefill] = useState<{ title: string; status: TaskStatus } | null>(null);
   const setCreating = (open: boolean) =>
     setParams(
       (prev) => {
@@ -138,6 +142,7 @@ export default function ProjectBoardPage() {
             <BoardFilters
               state={state}
               members={members.data}
+              labels={labels.data}
               currentUserId={me?.id}
               shown={tasks.length}
               total={allTasks.length}
@@ -191,6 +196,10 @@ export default function ProjectBoardPage() {
               currentUserId={me?.id}
               onOpenTask={onOpenTask}
               onDeleteTask={onDeleteTask}
+              onExpandCreate={(title, status) => {
+                setPrefill({ title, status });
+                setCreating(true);
+              }}
             />
           ) : state.view === 'timeline' ? (
             <TimelineView
@@ -206,7 +215,16 @@ export default function ProjectBoardPage() {
       )}
 
       {canManage && (
-        <TaskCreateDialog open={creating} onOpenChange={setCreating} project={project} />
+        <TaskCreateDialog
+          open={creating}
+          onOpenChange={(open) => {
+            setCreating(open);
+            if (!open) setPrefill(null);
+          }}
+          project={project}
+          defaultTitle={prefill?.title}
+          defaultStatus={prefill?.status}
+        />
       )}
       {drawer}
     </>

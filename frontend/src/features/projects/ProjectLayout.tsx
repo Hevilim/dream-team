@@ -2,7 +2,6 @@ import {
   FolderOpen,
   LayoutDashboard,
   MessageSquare,
-  NotebookText,
   Sparkles,
   SquareKanban,
   UsersRound,
@@ -10,7 +9,7 @@ import {
 } from 'lucide-react';
 import { Suspense, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Outlet, useNavigate, useOutletContext, useParams } from 'react-router-dom';
+import { Outlet, useLocation, useNavigate, useOutletContext, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { routes, WORKSPACE_TABS, type WorkspaceTab } from '@/app/navigation';
 import { useProject } from '@/api/projects';
@@ -34,19 +33,16 @@ const TAB_ICONS: Record<WorkspaceTab, LucideIcon> = {
   board: SquareKanban,
   chat: MessageSquare,
   files: FolderOpen,
-  notes: NotebookText,
-  team: UsersRound,
+  members: UsersRound,
   ai: Sparkles,
 };
 
-/** Tab names: v1 tabs live in `nav`, the v2 ones in their feature namespaces. */
 const TAB_LABEL_KEYS: Record<WorkspaceTab, string> = {
   overview: 'nav:project.overview',
   board: 'nav:project.board',
   chat: 'nav:project.chat',
   files: 'nav:project.files',
-  notes: 'notes:tab',
-  team: 'team:tab',
+  members: 'nav:project.members',
   ai: 'nav:project.ai',
 };
 
@@ -82,6 +78,7 @@ export default function ProjectLayout() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { projectId } = useParams<{ projectId: string }>();
+  const { pathname } = useLocation();
   const query = useProject(projectId);
   const user = useCurrentUser();
   const wide = useMediaQuery('(min-width: 640px)');
@@ -119,6 +116,9 @@ export default function ProjectLayout() {
 
   // Optional badge per tab, rendered after the label: e.g. `chat: <TabCount value={n} label={…} />`.
   const badges: Partial<Record<WorkspaceTab, ReactNode>> = {};
+  // Unread chat messages; not shown while the chat itself is open.
+  const unread = pathname.endsWith('/chat') ? 0 : (project.unread_messages ?? 0);
+  badges.chat = <TabCount value={unread} label={t('chat:unreadBadge', { count: unread })} />;
 
   // On phones PageHeader stacks actions under the title; a lone "⋯" row wastes space there,
   // so the menu is pinned next to the title instead.

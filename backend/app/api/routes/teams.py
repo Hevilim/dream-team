@@ -382,23 +382,6 @@ async def accept_invitation(invitation_id: uuid.UUID, user: CurrentUser, db: DB)
 )
 async def reject_invitation(invitation_id: uuid.UUID, user: CurrentUser, db: DB) -> TeamInvitation:
     invitation = await _my_pending_invitation(db, user, invitation_id)
-    invitation.status = InvitationStatus.REJECTED.value
-    invitation.responded_at = utcnow()
-    team = invitation.team
-    notify(
-        db,
-        [invitation.inviter_id],
-        "invitation_rejected",
-        {"team_id": str(team.id), "team_name": team.name},
-        actor=user,
-    )
-    activity.log(
-        db,
-        "team.invitation_rejected",
-        f"{user.username} declined team '{team.name}'",
-        user=user,
-        entity_type="team",
-        entity_id=team.id,
-    )
+    teams.reject_invitation(db, invitation)
     await commit(db)
     return invitation

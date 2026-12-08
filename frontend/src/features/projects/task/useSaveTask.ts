@@ -30,7 +30,8 @@ export function useSaveTask() {
       if (plain.status && plain.status !== task.status) {
         optimistic.completed_at = plain.status === 'done' ? new Date().toISOString() : null;
       }
-      qc.setQueryData(key, optimistic);
+      // Only patch a cached detail: a list task lacks the detail-only fields (subtasks…).
+      if (previous) qc.setQueryData(key, optimistic);
       if (assignee_id !== undefined) {
         qc.setQueriesData<Task[]>({ queryKey: qk.projects.tasks(task.project_id) }, (list) =>
           list?.map((t) => (t.id === task.id ? { ...t, assignee: optimistic.assignee } : t)),

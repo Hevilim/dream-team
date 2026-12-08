@@ -6,7 +6,10 @@
     "allPriorities": "All priorities",
     "allProjects": "All projects",
     "project": "Project",
-    "reset": "Reset filters"
+    "reset": "Reset filters",
+    "dueRange": "Due date range",
+    "dueFrom": "Due from",
+    "dueTo": "Due until"
   },
   "groupBy": {
     "label": "Group by",

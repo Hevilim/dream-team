@@ -157,6 +157,28 @@ async def remove_member(
     return project_ids
 
 
+def reject_invitation(db: AsyncSession, invitation: TeamInvitation) -> None:
+    """Mark an invitation rejected and tell the inviter (not committed)."""
+    invitation.status = InvitationStatus.REJECTED.value
+    invitation.responded_at = utcnow()
+    team, invitee = invitation.team, invitation.invitee
+    notify(
+        db,
+        [invitation.inviter_id],
+        "invitation_rejected",
+        {"team_id": str(team.id), "team_name": team.name},
+        actor=invitee,
+    )
+    activity.log(
+        db,
+        "team.invitation_rejected",
+        f"{invitee.username} declined team '{team.name}'",
+        user=invitee,
+        entity_type="team",
+        entity_id=team.id,
+    )
+
+
 async def accept_invitation(db: AsyncSession, invitation: TeamInvitation) -> list[uuid.UUID]:
     """Mark an invitation accepted and add the invitee to the team."""
     invitation.status = InvitationStatus.ACCEPTED.value

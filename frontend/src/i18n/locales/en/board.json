@@ -3,7 +3,8 @@
   "view": {
     "label": "View",
     "board": "Board",
-    "list": "List"
+    "list": "List",
+    "timeline": "Timeline"
   },
   "columns": {
     "label": "Columns",
@@ -18,7 +19,8 @@
     "mine": "Only mine",
     "overdue": "Overdue",
     "clear": "Clear",
-    "result": "{{shown}} of {{total}}"
+    "result": "{{shown}} of {{total}}",
+    "noAssignee": "No assignee"
   },
   "members": {
     "search": "Find a member",
@@ -29,7 +31,9 @@
     "open": "Add a task to “{{column}}”",
     "label": "New task title in “{{column}}”",
     "placeholder": "Task title",
-    "hint": "Enter to add · Esc to close"
+    "hint": "Enter to add · Esc to close",
+    "hintLabels": "Enter to add · #label to tag · Esc to close",
+    "more": "More options"
   },
   "card": {
     "menu": "Actions for “{{title}}”",
@@ -37,7 +41,12 @@
     "moveTo": "Move to",
     "current": "now",
     "locked": "Only the assignee or a project manager can move this task.",
-    "overdue": "Overdue:"
+    "overdue": "Overdue:",
+    "labels": "Labels: {{names}}",
+    "comments_one": "{{count}} comment",
+    "comments_other": "{{count}} comments",
+    "attachments_one": "{{count}} attachment",
+    "attachments_other": "{{count}} attachments"
   },
   "dnd": {
     "roleDescription": "draggable task",
@@ -58,7 +67,8 @@
     "empty": {
       "title": "No tasks match the filters",
       "text": "Try removing a filter or searching for something else."
-    }
+    },
+    "none": "None"
   },
   "empty": {
     "title": "The board is empty",
@@ -97,14 +107,6 @@
       "assignee": "This task is assigned to you: you can change its status. Other fields are edited by the project manager.",
       "readonly": "View only. The status can be changed by the assignee or a project manager."
     },
-    "tabs": {
-      "activity": "Activity"
-    },
-    "activity": {
-      "created": "{{name}} created the task",
-      "updated": "Last change",
-      "completed": "Marked as done"
-    },
     "delete": {
       "action": "Delete task",
       "title": "Delete this task?",
@@ -120,7 +122,10 @@
       "title": "Task not found",
       "text": "It may have been deleted, or you no longer have access to it.",
       "action": "Back to the board"
-    }
+    },
+    "startDate": "Start date",
+    "clearStartDate": "Remove the start date",
+    "noStartDate": "Not set"
   },
   "ai": {
     "button": "Draft with AI",
@@ -137,11 +142,178 @@
     "discard": "Discard",
     "priorityNote": "Saving also sets the priority to",
     "limitTitle": "Daily AI limit reached",
-    "failedTitle": "The draft didn't work out"
+    "failedTitle": "The draft didn't work out",
+    "checklistToSubtasks": "Add the checklist as subtasks"
   },
   "toast": {
     "created": "Task created",
     "saved": "Changes saved",
     "deleted": "Task deleted"
+  },
+  "estimate": {
+    "label": "Estimate",
+    "placeholder": "e.g. 4",
+    "unit": "h",
+    "none": "No estimate",
+    "invalid": "Enter hours from 0 to 9999",
+    "hours_one": "{{value}} hour",
+    "hours_other": "{{value}} hours",
+    "short": "{{value}} h"
+  },
+  "labels": {
+    "title": "Labels",
+    "empty": "No labels",
+    "add": "Add",
+    "addFirst": "Add label",
+    "remove": "Remove the label “{{name}}”",
+    "search": "Find a label",
+    "searchOrCreate": "Find or create a label",
+    "none": "This project has no labels yet",
+    "noMatch": "No such label",
+    "create": "Create “{{name}}”",
+    "creating": "Creating…",
+    "created": "Label created",
+    "limit": "A task can have up to {{count}} labels.",
+    "manage": "Manage labels",
+    "manageTitle": "Project labels",
+    "manageText": "Labels help sort tasks by topic or type. Everyone in the project sees them.",
+    "newName": "New label name",
+    "name": "Label name",
+    "color": "Colour",
+    "colorN": "Colour {{n}}",
+    "edit": "Edit the label “{{name}}”",
+    "saved": "Label saved",
+    "deleted": "Label deleted",
+    "errors": {
+      "required": "Enter a name",
+      "too_long": "Up to {{max}} characters",
+      "taken": "This project already has a label with this name"
+    },
+    "delete": {
+      "action": "Delete the label “{{name}}”",
+      "title": "Delete the label “{{name}}”?",
+      "text": "It will be removed from every task in the project.",
+      "confirm": "Delete label"
+    }
+  },
+  "subtasks": {
+    "title": "Subtasks",
+    "progress": "{{done}} / {{total}}",
+    "progressLabel": "{{done}} of {{total}} subtasks done",
+    "empty": "No subtasks.",
+    "add": "Add a subtask",
+    "addLabel": "New subtask",
+    "placeholder": "Add a subtask and press Enter",
+    "hint": "Enter adds the next one",
+    "tooLong": "Up to {{max}} characters",
+    "toggle": "Done: {{title}}",
+    "rename": "Subtask title",
+    "renameItem": "Rename “{{title}}”",
+    "reorder": "Move “{{title}}”",
+    "delete": "Delete the subtask “{{title}}”",
+    "dndInstructions": "Press Space to pick the subtask up, the arrow keys to move it, Space to drop it, Escape to cancel.",
+    "limit": "Up to {{count}} subtasks when creating a task"
+  },
+  "attachments": {
+    "title": "Attachments",
+    "upload": "Attach",
+    "empty": "Attach files: click here or drop them on the task",
+    "dropHint": "You can also drop files anywhere on the task.",
+    "dropHere": "Drop to attach to this task",
+    "uploading": "Uploading {{name}}",
+    "uploaded": "Attached {{name}}",
+    "retry": "Try again",
+    "cancel": "Cancel upload",
+    "meta": "{{size}} · {{name}} · {{time}}",
+    "preview": "Preview {{name}}",
+    "download": "Download {{name}}",
+    "deleted": "Attachment deleted",
+    "delete": {
+      "action": "Delete {{name}}",
+      "title": "Delete this attachment?",
+      "text": "“{{name}}” will be removed from the task and from the project files.",
+      "confirm": "Delete file"
+    }
+  },
+  "comments": {
+    "title": "Comments",
+    "empty": "No comments yet. Ask a question or share progress.",
+    "placeholder": "Write a comment. Type @ to mention someone",
+    "composerLabel": "New comment",
+    "hint": "Send with",
+    "send": "Send",
+    "mentionList": "Project members",
+    "edited": "(edited)",
+    "actions": "Comment actions",
+    "edit": "Edit",
+    "editLabel": "Edit comment",
+    "saved": "Comment updated",
+    "deleted": "Comment deleted",
+    "tooLong": "Up to {{max}} characters",
+    "delete": {
+      "action": "Delete",
+      "title": "Delete this comment?",
+      "text": "It will disappear for everyone in the project.",
+      "confirm": "Delete comment"
+    }
+  },
+  "history": {
+    "title": "History",
+    "empty": "Nothing has happened yet.",
+    "someone": "Someone",
+    "events": {
+      "created": "<b>{{actor}}</b> created this task",
+      "status": "<b>{{actor}}</b> moved this from <b>{{from}}</b> to <b>{{to}}</b>",
+      "priority": "<b>{{actor}}</b> changed the priority from <b>{{from}}</b> to <b>{{to}}</b>",
+      "assigned": "<b>{{actor}}</b> assigned this to <b>{{to}}</b>",
+      "reassigned": "<b>{{actor}}</b> reassigned this from <b>{{from}}</b> to <b>{{to}}</b>",
+      "unassigned": "<b>{{actor}}</b> removed the assignee <b>{{from}}</b>",
+      "deadlineSet": "<b>{{actor}}</b> set the deadline to <b>{{to}}</b>",
+      "deadlineChanged": "<b>{{actor}}</b> changed the deadline from <b>{{from}}</b> to <b>{{to}}</b>",
+      "deadlineRemoved": "<b>{{actor}}</b> removed the deadline (<b>{{from}}</b>)",
+      "startSet": "<b>{{actor}}</b> set the start date to <b>{{to}}</b>",
+      "startChanged": "<b>{{actor}}</b> changed the start date from <b>{{from}}</b> to <b>{{to}}</b>",
+      "startRemoved": "<b>{{actor}}</b> removed the start date (<b>{{from}}</b>)",
+      "estimateSet": "<b>{{actor}}</b> estimated this at <b>{{to}}</b>",
+      "estimateChanged": "<b>{{actor}}</b> changed the estimate from <b>{{from}}</b> to <b>{{to}}</b>",
+      "estimateRemoved": "<b>{{actor}}</b> removed the estimate",
+      "title": "<b>{{actor}}</b> renamed the task",
+      "description": "<b>{{actor}}</b> edited the description",
+      "labelAdded": "<b>{{actor}}</b> added the label <b>{{label}}</b>",
+      "labelRemoved": "<b>{{actor}}</b> removed the label <b>{{label}}</b>",
+      "subtaskAdded": "<b>{{actor}}</b> added the subtask <b>{{title}}</b>",
+      "subtaskDone": "<b>{{actor}}</b> completed the subtask <b>{{title}}</b>",
+      "subtaskUndone": "<b>{{actor}}</b> reopened the subtask <b>{{title}}</b>",
+      "subtaskRemoved": "<b>{{actor}}</b> deleted the subtask <b>{{title}}</b>",
+      "comment": "<b>{{actor}}</b> left a comment",
+      "attachmentAdded": "<b>{{actor}}</b> attached <b>{{filename}}</b>",
+      "attachmentRemoved": "<b>{{actor}}</b> removed the attachment <b>{{filename}}</b>",
+      "other": "<b>{{actor}}</b> updated the task"
+    }
+  },
+  "timeline": {
+    "label": "Timeline of tasks",
+    "task": "Task",
+    "groupBy": "Group by",
+    "byAssignee": "Assignee",
+    "byStatus": "Status",
+    "zoom": "Scale",
+    "week": "Weeks",
+    "month": "Months",
+    "today": "Today",
+    "todayMarker": "Today",
+    "dragHint": "Drag a bar or its ends to change dates",
+    "kbdHint": "Left and right arrows move the task by a day. Enter opens it.",
+    "moved": "“{{title}}”: {{from}} - {{to}}",
+    "undo": "Undo",
+    "undone": "Dates restored",
+    "projectStart": "Project start",
+    "projectDeadline": "Project deadline",
+    "noStart": "no start date, shown from creation",
+    "noDeadline": "No deadline",
+    "bar": "{{title}}, {{from}} to {{to}}",
+    "weekOf": "Week of {{date}}",
+    "weekRange": "{{from}} - {{to}}",
+    "thisWeek": "This week"
   }
 }

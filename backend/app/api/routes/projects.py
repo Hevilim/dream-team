@@ -18,7 +18,6 @@ from app.api.responses import AUTHENTICATED, CONFLICT, PROTECTED
 from app.core.errors import conflict, invalid_field, not_found
 from app.models import Project, ProjectFile, ProjectMember, ProjectTeam, Team, TeamMember, User
 from app.models.enums import MemberRole
-from app.models.project import DEFAULT_COLOR
 from app.realtime import events
 from app.schemas.projects import (
     AddMemberIn,
@@ -31,7 +30,7 @@ from app.schemas.projects import (
 )
 from app.schemas.teams import MemberRoleIn, TeamOut
 from app.schemas.users import UserPublic
-from app.services import access, activity, feed, messages, projects, storage, teams, templates
+from app.services import access, activity, feed, messages, new_project, projects, storage, teams
 from app.services.notifications import notify
 from app.services.outbox import commit, get_outbox
 
@@ -65,41 +64,7 @@ async def list_projects(
     responses=AUTHENTICATED,
 )
 async def create_project(payload: ProjectIn, user: CurrentUser, db: DB) -> ProjectOut:
-    template = templates.get_template(payload.template_key) if payload.template_key else None
-    project = Project(
-        id=uuid.uuid4(),
-        name=payload.name,
-        description=payload.description,
-        start_date=payload.start_date,
-        deadline=payload.deadline,
-        color=payload.color or DEFAULT_COLOR,
-        owner_id=user.id,
-    )
-    db.add(project)
-    await db.flush()
-    # Project and its first membership are written in one transaction (NFR-24).
-    db.add(ProjectMember(project_id=project.id, user_id=user.id, role=MemberRole.MANAGER.value))
-    await db.flush()
-    description = f"Project '{project.name}' created"
-    feed_data = {"project_name": project.name}
-    if template is not None:
-        # Labels, tasks and the starter note join the same transaction, without per-task noise.
-        created = await templates.apply_template(db, project, user, template)
-        description += f" from template '{template.key}' ({len(created)} tasks)"
-        feed_data["template_key"] = template.key
-    await db.refresh(project)
-    activity.log(
-        db,
-        "project.created",
-        description,
-        user=user,
-        entity_type="project",
-        entity_id=project.id,
-    )
-    feed.add(db, project.id, user, "project_created", feed_data)
-    await messages.post_system_message(
-        db, project.id, "project_created", user=feed.public_user(user)
-    )
+    project = await new_project.create_project(db, user, payload)
     result = await projects.to_project_out(db, user, project)
     await commit(db)
     return result

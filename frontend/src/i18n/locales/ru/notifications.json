@@ -26,7 +26,8 @@
     "team_removed": "Вас исключили из команды <b>{{team}}</b>",
     "task_comment": "<b>{{actor}}</b>: новый комментарий к задаче <b>{{task}}</b>",
     "mention": "<b>{{actor}}</b> упоминает вас в задаче <b>{{task}}</b>",
-    "mention_chat": "<b>{{actor}}</b> упоминает вас в чате проекта <b>{{project}}</b>"
+    "mention_chat": "<b>{{actor}}</b> упоминает вас в чате проекта <b>{{project}}</b>",
+    "achievement_unlocked": "Вы получили новое достижение"
   },
   "details": {
     "changed": "Изменено: {{fields}}",

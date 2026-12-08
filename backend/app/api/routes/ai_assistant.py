@@ -1,6 +1,8 @@
-"""Agentic assistant: stored conversations and confirm-to-apply proposals (v2, C1).
+"""Agentic assistant: stored conversations and confirm-to-apply proposals (v2, C1 and F).
 
-The streaming endpoint itself is ``POST /projects/{id}/ai/chat`` in :mod:`app.api.routes.ai`.
+The streaming endpoints are ``POST /projects/{id}/ai/chat`` in :mod:`app.api.routes.ai` and
+``POST /ai/assistant/chat`` in :mod:`app.api.routes.ai_global`; proposals and the conversation
+endpoints here serve both.
 """
 
 import uuid
@@ -70,8 +72,10 @@ async def list_conversations(project_access: ProjectView, db: DB) -> list[AiConv
 async def _own_conversation(
     db: DB, user: CurrentUser, conversation_id: uuid.UUID
 ) -> AiConversation:
-    """The caller's conversation in a project they can still open, or 404."""
+    """The caller's conversation: global, or in a project they can still open; else 404."""
     conversation = await conversations.load_own(db, user, conversation_id)
+    if conversation.project_id is None:
+        return conversation
     if await access.get_project_access(db, user, conversation.project_id) is None:
         raise not_found("Conversation not found")
     return conversation
