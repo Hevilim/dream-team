@@ -1,4 +1,4 @@
-import { ListChecks, Plus, Rows3, Sparkles, SquareKanban } from 'lucide-react';
+import { ChartGantt, ListChecks, Plus, Rows3, Sparkles, SquareKanban } from 'lucide-react';
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -16,6 +16,7 @@ import { useCurrentUser } from '@/stores/auth';
 import { BoardFilters } from './board/BoardFilters';
 import { KanbanBoard } from './board/KanbanBoard';
 import { TaskListView } from './board/TaskListView';
+import { TimelineView } from './board/timeline/TimelineView';
 import { applyBoardFilters, useBoardFilters, type BoardView } from './board/useBoardFilters';
 import { useProjectContext } from './ProjectLayout';
 import { TaskCreateDialog } from './task/TaskCreateDialog';
@@ -165,6 +166,15 @@ export default function ProjectBoardPage() {
                       </>
                     ),
                   },
+                  {
+                    value: 'timeline',
+                    label: (
+                      <>
+                        <ChartGantt aria-hidden />
+                        {t('board:view.timeline')}
+                      </>
+                    ),
+                  },
                 ]}
               />
               {newTaskButton}
@@ -181,6 +191,13 @@ export default function ProjectBoardPage() {
               currentUserId={me?.id}
               onOpenTask={onOpenTask}
               onDeleteTask={onDeleteTask}
+            />
+          ) : state.view === 'timeline' ? (
+            <TimelineView
+              project={project}
+              tasks={tasks}
+              canManage={canManage}
+              onOpenTask={onOpenTask}
             />
           ) : (
             <TaskListView tasks={tasks} state={state} onOpenTask={onOpenTask} />

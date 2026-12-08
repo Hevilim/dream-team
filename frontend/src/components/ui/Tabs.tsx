@@ -1,6 +1,6 @@
 import * as RT from '@radix-ui/react-tabs';
-import type { ComponentPropsWithoutRef, ReactNode } from 'react';
-import { NavLink, type NavLinkProps } from 'react-router-dom';
+import { useEffect, useRef, type ComponentPropsWithoutRef, type ReactNode } from 'react';
+import { NavLink, useLocation, type NavLinkProps } from 'react-router-dom';
 import { cn } from '@/lib/cn';
 
 /**
@@ -50,8 +50,20 @@ export function NavTabs({
   className?: string;
   label: string;
 }) {
+  const ref = useRef<HTMLElement>(null);
+  const { pathname } = useLocation();
+  // On phones the bar scrolls sideways: keep the active tab in view (deep links, last tabs).
+  useEffect(() => {
+    const nav = ref.current;
+    const active = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!nav || !active || nav.scrollWidth <= nav.clientWidth) return;
+    const navBox = nav.getBoundingClientRect();
+    const box = active.getBoundingClientRect();
+    if (box.left >= navBox.left && box.right <= navBox.right) return;
+    nav.scrollLeft += box.left - navBox.left - (navBox.width - box.width) / 2;
+  }, [pathname]);
   return (
-    <nav aria-label={label} className={cn(listClass, className)}>
+    <nav ref={ref} aria-label={label} className={cn(listClass, className)}>
       {children}
     </nav>
   );

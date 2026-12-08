@@ -122,3 +122,27 @@ test('forgot password: the confirmation keeps a translated tab title', async ({ 
   await expect(page).toHaveTitle(/· DreamTeam$/);
   await expect(page).not.toHaveTitle(/project management/i);
 });
+
+test('a server that never answers ends in an error with Retry, not an endless skeleton', async ({
+  context,
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await signIn(context, await demoUser());
+  let hang = true;
+  const pending: (() => void)[] = [];
+  await page.route(/\/api\/v1\/teams$/, (route) => {
+    if (!hang) return route.continue();
+    // Never answer while "hanging"; the request is released at the end of the test.
+    pending.push(() => void route.abort().catch(() => undefined));
+  });
+  await page.goto('/app/teams');
+  const retry = page.getByRole('button', { name: 'Try again' });
+  // 15 s per attempt, three attempts.
+  await expect(retry).toBeVisible({ timeout: 70_000 });
+  await expect(page.locator('main [aria-busy=true]')).toHaveCount(0);
+  hang = false;
+  pending.forEach((release) => release());
+  await retry.tap();
+  await expect(page.getByText('Research Squad').first()).toBeVisible();
+});

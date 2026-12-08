@@ -2,16 +2,17 @@ import {
   FolderOpen,
   LayoutDashboard,
   MessageSquare,
+  NotebookText,
   Sparkles,
   SquareKanban,
   UsersRound,
   type LucideIcon,
 } from 'lucide-react';
-import { Suspense } from 'react';
+import { Suspense, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Outlet, useNavigate, useOutletContext, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { PROJECT_TABS, routes, type ProjectTab } from '@/app/navigation';
+import { routes, WORKSPACE_TABS, type WorkspaceTab } from '@/app/navigation';
 import { useProject } from '@/api/projects';
 import type { Project } from '@/api/types';
 import { Page } from '@/components/layout/Page';
@@ -28,14 +29,39 @@ import { ProjectActionsMenu } from './components/ProjectActionsMenu';
 import { locallyDeletedProjects } from './lib';
 import { projectColor } from '@/lib/projectColor';
 
-const TAB_ICONS: Record<ProjectTab, LucideIcon> = {
+const TAB_ICONS: Record<WorkspaceTab, LucideIcon> = {
   overview: LayoutDashboard,
   board: SquareKanban,
-  files: FolderOpen,
   chat: MessageSquare,
-  members: UsersRound,
+  files: FolderOpen,
+  notes: NotebookText,
+  team: UsersRound,
   ai: Sparkles,
 };
+
+/** Tab names: v1 tabs live in `nav`, the v2 ones in their feature namespaces. */
+const TAB_LABEL_KEYS: Record<WorkspaceTab, string> = {
+  overview: 'nav:project.overview',
+  board: 'nav:project.board',
+  chat: 'nav:project.chat',
+  files: 'nav:project.files',
+  notes: 'notes:tab',
+  team: 'team:tab',
+  ai: 'nav:project.ai',
+};
+
+/** Small counter after a tab name (e.g. unread chat messages). Hidden when 0. */
+export function TabCount({ value, label }: { value: number; label: string }) {
+  if (value <= 0) return null;
+  return (
+    <span
+      aria-label={label}
+      className="bg-brand text-on-brand tabular ml-0.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[11px] leading-none font-semibold"
+    >
+      {value > 99 ? '99+' : value}
+    </span>
+  );
+}
 
 export interface ProjectOutletContext {
   project: Project;
@@ -91,6 +117,9 @@ export default function ProjectLayout() {
     canManage: project.my_role === 'manager' || hasRole(user, 'admin'),
   };
 
+  // Optional badge per tab, rendered after the label: e.g. `chat: <TabCount value={n} label={…} />`.
+  const badges: Partial<Record<WorkspaceTab, ReactNode>> = {};
+
   // On phones PageHeader stacks actions under the title; a lone "⋯" row wastes space there,
   // so the menu is pinned next to the title instead.
   const menu = context.canManage && (
@@ -132,12 +161,13 @@ export default function ProjectLayout() {
         }
       >
         <NavTabs label={t('nav:project.tabs')} className="-mx-4 px-4 sm:mx-0 sm:px-0">
-          {PROJECT_TABS.map((tab) => {
+          {WORKSPACE_TABS.map((tab) => {
             const Icon = TAB_ICONS[tab];
             return (
               <NavTab key={tab} to={tab}>
                 <Icon />
-                {t(`nav:project.${tab}`)}
+                {t(TAB_LABEL_KEYS[tab])}
+                {badges[tab]}
               </NavTab>
             );
           })}

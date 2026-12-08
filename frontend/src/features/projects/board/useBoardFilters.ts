@@ -5,7 +5,8 @@ import { isOverdue } from '@/lib/format';
 import { useDebouncedValue } from '@/lib/hooks';
 import { UNASSIGNED } from '../lib';
 
-export type BoardView = 'board' | 'list';
+export type BoardView = 'board' | 'list' | 'timeline';
+const VIEWS: readonly BoardView[] = ['board', 'list', 'timeline'];
 export const SORT_KEYS = ['status', 'title', 'priority', 'assignee', 'deadline'] as const;
 export type SortKey = (typeof SORT_KEYS)[number];
 export type SortDir = 'asc' | 'desc';
@@ -86,7 +87,8 @@ export function useBoardFilters() {
     patch({ [key]: next.join(',') || null });
   };
 
-  const view: BoardView = params.get('view') === 'list' ? 'list' : 'board';
+  const viewParam = params.get('view') as BoardView | null;
+  const view: BoardView = viewParam && VIEWS.includes(viewParam) ? viewParam : 'board';
   const sortParam = params.get('sort') as SortKey | null;
   const sort: SortKey = sortParam && SORT_KEYS.includes(sortParam) ? sortParam : 'status';
   const dir: SortDir = params.get('dir') === 'desc' ? 'desc' : 'asc';
@@ -105,7 +107,7 @@ export function useBoardFilters() {
       patch({ q: null, assignee: null, priority: null, mine: null, overdue: null });
     },
     view,
-    setView: (v: BoardView) => patch({ view: v === 'list' ? 'list' : null }),
+    setView: (v: BoardView) => patch({ view: v === 'board' ? null : v }),
     sort,
     dir,
     setSort: (key: SortKey, direction?: SortDir) => {

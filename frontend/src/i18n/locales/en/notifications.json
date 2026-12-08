@@ -21,14 +21,18 @@
     "invitation_accepted": "<b>{{actor}}</b> joined the team <b>{{team}}</b>",
     "invitation_rejected": "<b>{{actor}}</b> declined the invitation to <b>{{team}}</b>",
     "project_added": "You were added to the project <b>{{project}}</b>",
-    "team_removed": "You were removed from the team <b>{{team}}</b>"
+    "team_removed": "You were removed from the team <b>{{team}}</b>",
+    "task_comment": "<b>{{actor}}</b> commented on <b>{{task}}</b>",
+    "mention": "<b>{{actor}}</b> mentioned you in <b>{{task}}</b>",
+    "mention_chat": "<b>{{actor}}</b> mentioned you in the chat of <b>{{project}}</b>"
   },
   "details": {
     "changed": "Changed: {{fields}}",
     "hoursLeft_one": "{{count}} hour left",
     "hoursLeft_other": "{{count}} hours left",
     "lessThanHour": "Less than an hour left",
-    "wasDue": "Was due {{date}}"
+    "wasDue": "Was due {{date}}",
+    "excerpt": "“{{text}}”"
   },
   "fields": {
     "title": "title",

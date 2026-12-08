@@ -39,7 +39,24 @@ const appRoutes: RouteObject[] = [
       { path: 'board', ...page(() => import('@/features/projects/ProjectBoardPage')) },
       { path: 'files', ...page(() => import('@/features/projects/ProjectFilesPage')) },
       { path: 'chat', ...page(() => import('@/features/projects/ProjectChatPage')) },
-      { path: 'members', ...page(() => import('@/features/projects/ProjectMembersPage')) },
+      { path: 'notes', ...page(() => import('@/features/projects/notes/NotesPage')) },
+      { path: 'notes/:noteId', ...page(() => import('@/features/projects/notes/NotePage')) },
+      {
+        path: 'team',
+        ...page(() => import('@/features/projects/ProjectTeamLayout')),
+        children: [
+          { index: true, element: <Navigate to="members" replace /> },
+          { path: 'members', ...page(() => import('@/features/projects/ProjectMembersPage')) },
+          { path: 'meetings', ...page(() => import('@/features/projects/meetings/MeetingsPage')) },
+          {
+            path: 'contribution',
+            ...page(() => import('@/features/projects/contribution/ContributionPage')),
+          },
+          { path: '*', element: <NotFoundPage /> },
+        ],
+      },
+      // v1 URL of the members tab (bookmarks, old notifications).
+      { path: 'members', element: <Navigate to="../team/members" replace /> },
       { path: 'ai', ...page(() => import('@/features/projects/ProjectAiPage')) },
       { path: '*', element: <NotFoundPage /> },
     ],
@@ -47,6 +64,9 @@ const appRoutes: RouteObject[] = [
 
   /* tasks */
   { path: 'tasks', ...page(() => import('@/features/tasks/MyTasksPage')) },
+
+  /* calendar (v2) */
+  { path: 'calendar', ...page(() => import('@/features/calendar/CalendarPage')) },
 
   /* teams */
   { path: 'teams', ...page(() => import('@/features/teams/TeamsPage')) },
@@ -109,6 +129,9 @@ const routes: RouteObject[] = [
     hydrateFallbackElement: <SplashScreen />,
     children: [
       { path: '/', ...page(() => import('@/features/landing/LandingPage')) },
+
+      // Read-only progress page for a supervisor: public, no login, no app shell.
+      { path: 'share/:token', ...page(() => import('@/features/share/PublicSharePage')) },
 
       {
         ...page(() => import('@/features/auth/AuthLayout')),

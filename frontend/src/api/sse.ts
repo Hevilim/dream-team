@@ -39,11 +39,22 @@ export async function* sseStream(
     return data.length ? { event, data: data.join('\n') } : null;
   };
 
+  // Stop reading as soon as the caller aborts (a pending read() would otherwise wait for the
+  // next byte from the server).
+  const onAbort = () => void reader.cancel().catch(() => undefined);
+  options.signal?.addEventListener('abort', onAbort, { once: true });
+
   try {
     for (;;) {
       const { done, value } = await reader.read();
+      if (options.signal?.aborted) throw new ApiError(0, 'aborted', 'Request aborted');
       if (done) break;
-      buffer += decoder.decode(value, { stream: true }).replace(/\r\n?/g, '\n');
+      buffer += decoder.decode(value, { stream: true });
+      // Normalise line endings; a lone CR at the end may be the first half of a CRLF split
+      // across chunks, so it waits for the next chunk.
+      const keepCr = buffer.endsWith('\r');
+      if (keepCr) buffer = buffer.slice(0, -1);
+      buffer = buffer.replace(/\r\n?/g, '\n') + (keepCr ? '\r' : '');
       let sep: number;
       while ((sep = buffer.indexOf('\n\n')) !== -1) {
         const block = buffer.slice(0, sep);
@@ -52,13 +63,14 @@ export async function* sseStream(
         if (ev) yield ev;
       }
     }
-    const tail = parseBlock(buffer.trim());
+    const tail = parseBlock(buffer.replace(/\r/g, '\n').trim());
     if (tail) yield tail;
   } catch (e) {
     if ((e as Error)?.name === 'AbortError') throw new ApiError(0, 'aborted', 'Request aborted');
     if (e instanceof ApiError) throw e;
     throw new ApiError(0, 'network_error', 'Stream interrupted');
   } finally {
+    options.signal?.removeEventListener('abort', onAbort);
     reader.releaseLock();
   }
 }

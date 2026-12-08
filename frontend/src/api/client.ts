@@ -181,6 +181,10 @@ export function refreshSession(staleAccessToken?: string | null): Promise<string
 
 const REFRESHABLE_CODES = new Set(['token_expired', 'not_authenticated']);
 
+/** How long to wait for the server to start answering. AI endpoints think for a while. */
+const RESPONSE_TIMEOUT_MS = 15_000;
+const AI_RESPONSE_TIMEOUT_MS = 120_000;
+
 /* ------------------------------------------------------------------ */
 /* request()                                                           */
 /* ------------------------------------------------------------------ */
@@ -205,23 +209,43 @@ export async function rawRequest(path: string, options: RequestOptions = {}): Pr
   const { method = 'GET', query, body, auth = true, signal, headers = {} } = options;
   const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
 
-  const send = (token: string | null) => {
+  // A server that accepts the connection but never answers (restart, dead Wi-Fi) must end in
+  // an error with Retry, not in a skeleton that shimmers forever. The limit covers the wait
+  // for the response headers only, so slow downloads are not cut off.
+  let timedOut = false;
+  const send = async (token: string | null) => {
     const h: Record<string, string> = { Accept: 'application/json', ...headers };
     if (body !== undefined && !isForm) h['Content-Type'] = 'application/json';
     if (auth && token) h.Authorization = `Bearer ${token}`;
-    return fetch(apiUrl(path, query), {
-      method,
-      headers: h,
-      body: body === undefined ? undefined : isForm ? (body as FormData) : JSON.stringify(body),
-      signal,
-    });
+    const controller = new AbortController();
+    const abort = () => controller.abort();
+    if (signal?.aborted) abort();
+    signal?.addEventListener('abort', abort, { once: true });
+    const timer = setTimeout(
+      () => {
+        timedOut = true;
+        abort();
+      },
+      path.includes('/ai/') ? AI_RESPONSE_TIMEOUT_MS : RESPONSE_TIMEOUT_MS,
+    );
+    try {
+      return await fetch(apiUrl(path, query), {
+        method,
+        headers: h,
+        body: body === undefined ? undefined : isForm ? (body as FormData) : JSON.stringify(body),
+        signal: controller.signal,
+      });
+    } finally {
+      clearTimeout(timer);
+    }
   };
 
   const attempt = async (token: string | null): Promise<Response> => {
     try {
       return await send(token);
     } catch (e) {
-      if ((e as Error)?.name === 'AbortError') throw new ApiError(0, 'aborted', 'Request aborted');
+      if ((e as Error)?.name === 'AbortError' && !timedOut)
+        throw new ApiError(0, 'aborted', 'Request aborted');
       throw new ApiError(0, 'network_error', 'Network error');
     }
   };

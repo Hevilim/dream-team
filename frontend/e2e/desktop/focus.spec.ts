@@ -71,6 +71,10 @@ test('Escape closes only the top layer', async ({ page }) => {
   await page.keyboard.press('Escape');
   await expect(page.getByText('Delete this task?')).toHaveCount(0);
   await expect(drawer.getByRole('button', { name: 'Delete task' })).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(drawer.getByRole('button', { name: 'Delete task' })).toBeFocused();
+  // The focused button may show its tooltip, which takes one Escape of its own.
+  await expect(async () => {
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 1000 });
+  }).toPass();
 });

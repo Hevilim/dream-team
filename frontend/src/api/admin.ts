@@ -10,10 +10,13 @@ import type {
   AdminUserUpdateInput,
   AdminUsersParams,
   ID,
+  ISODate,
+  ISODateTime,
   Paginated,
   PasswordResetRequest,
   Project,
   User,
+  UserPublic,
 } from './types';
 
 export const DEFAULT_PAGE_SIZE = 20;
@@ -39,7 +42,35 @@ export const adminApi = {
   logActions: () => api.get<string[]>('/admin/logs/actions'),
   exportLogs: (params: Omit<AdminLogsParams, 'page' | 'page_size'> = {}) =>
     downloadBlob('/admin/logs/export', { query: params }),
+  /* v2 platform (contract E1 / E4) */
+  /** For a user who lost their phone: turns their 2FA off. */
+  disableUserTwoFactor: (id: ID) => api.post<void>(`/admin/users/${id}/disable-2fa`),
+  /** `days` 1..90. */
+  aiUsage: (days = 14) => api.get<AdminAiUsage>('/admin/ai-usage', { query: { days } }),
+  health: () => api.get<SystemHealth>('/admin/health'),
 };
+
+/* ---- v2 platform shapes ------------------------------------------- */
+export interface AdminAiUsage {
+  by_day: { date: ISODate; requests: number; cost_usd: number }[];
+  by_feature: { feature: string; requests: number; cost_usd: number }[];
+  top_users: { user: UserPublic; requests: number; cost_usd: number }[];
+  budget: { daily_usd: number; spent_today_usd: number };
+}
+
+export interface SystemHealth {
+  uptime_seconds: number;
+  version: string;
+  db_ms: number;
+  ws_connections: number;
+  online_users: number;
+  disk_free_gb: number;
+  uploads_bytes: number;
+  /** `null` when backups are not configured (env `BACKUP_DIR`). */
+  last_backup_at: ISODateTime | null;
+  python: string;
+  postgres: string;
+}
 
 /** Download the filtered activity log as CSV. */
 export async function downloadLogsCsv(
@@ -129,6 +160,29 @@ export function useAdminDeleteUser() {
 
 export function useAdminResetUserPassword() {
   return useMutation({ mutationFn: adminApi.resetUserPassword });
+}
+
+export function useAdminDisableTwoFactor() {
+  const invalidate = useInvalidateAdminUsers();
+  return useMutation({ mutationFn: adminApi.disableUserTwoFactor, onSuccess: invalidate });
+}
+
+export function useAdminAiUsage(days = 14) {
+  return useQuery({
+    queryKey: qk.adminPlatform.aiUsage(days),
+    queryFn: () => adminApi.aiUsage(days),
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** Polled every 15 s while the page is open. */
+export function useAdminHealth() {
+  return useQuery({
+    queryKey: qk.adminPlatform.health,
+    queryFn: adminApi.health,
+    refetchInterval: 15_000,
+    refetchIntervalInBackground: false,
+  });
 }
 
 export function useExportLogs() {

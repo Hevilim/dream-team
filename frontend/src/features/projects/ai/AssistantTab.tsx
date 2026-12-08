@@ -1,13 +1,16 @@
 import {
   ArrowUp,
   CalendarClock,
+  CalendarPlus,
   Check,
   Copy,
   Flag,
+  History,
   ListTodo,
   type LucideIcon,
   RotateCw,
   Scale,
+  Shuffle,
   Square,
   SquarePen,
   TimerOff,
@@ -15,16 +18,19 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useAiUsage, type Project } from '@/api';
-import { Button, toast } from '@/components/ui';
+import { qk, queryClient, toastError, useAiUsage, type AiConversationSummary, type Project } from '@/api';
+import { Button, Sheet, Skeleton, toast } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import { daysUntil } from '@/lib/format';
 import { AiMark } from '../collab/AiMark';
 import { copyText } from '../collab/text';
 import { useFillHeight } from '../collab/useFillHeight';
 import { AiError } from './AiError';
+import { AssistantSteps } from './AssistantSteps';
 import { assistant, useAssistant } from './aiStore';
+import { ConversationList } from './ConversationList';
 import { Markdown } from './Markdown';
+import { ProposalCard } from './ProposalCard';
 
 const MAX_QUESTION = 4000;
 const MAX_HEIGHT = 168;
@@ -34,25 +40,41 @@ const drafts = new Map<string, string>();
 interface Starter {
   key: string;
   icon: LucideIcon;
+  /** Leads to a proposal (changes the user confirms) instead of a plain answer. */
+  action?: boolean;
+  phoneHidden?: boolean;
 }
 
-/** Starter questions that make sense for the project's current state (at most four). */
-function startersFor(project: Project): Starter[] {
+/**
+ * Starters that make sense for the project's current state: up to four questions plus up to
+ * two requests that end in proposed changes (managers only).
+ */
+function startersFor(project: Project, canManage: boolean): Starter[] {
   const { progress } = project;
-  const list: Starter[] = [];
+  const questions: Starter[] = [];
+  const actions: Starter[] = [];
   const left = daysUntil(project.deadline);
   if (progress.total === 0) {
-    list.push({ key: 'breakdown', icon: ListTodo }, { key: 'firstSteps', icon: Flag });
+    questions.push({ key: 'breakdown', icon: ListTodo }, { key: 'firstSteps', icon: Flag });
   } else {
-    if (progress.overdue > 0) list.push({ key: 'overdue', icon: TimerOff });
-    if (project.member_count > 1) list.push({ key: 'overloaded', icon: Scale });
-    list.push({ key: 'thisWeek', icon: CalendarClock });
+    if (progress.overdue > 0) questions.push({ key: 'overdue', icon: TimerOff });
+    if (project.member_count > 1) questions.push({ key: 'overloaded', icon: Scale });
+    questions.push({ key: 'thisWeek', icon: CalendarClock });
     if (left !== null && left >= 0 && left <= 21 && progress.done < progress.total)
-      list.push({ key: 'deadline', icon: Flag });
-    if (progress.overdue === 0) list.push({ key: 'risks', icon: TimerOff });
-    list.push({ key: 'status', icon: TrendingUp });
+      questions.push({ key: 'deadline', icon: Flag });
+    if (progress.overdue === 0) questions.push({ key: 'risks', icon: TimerOff });
+    questions.push({ key: 'status', icon: TrendingUp });
   }
-  return list.slice(0, 4);
+  if (canManage) {
+    if (progress.overdue > 0 && project.member_count > 1)
+      actions.push({ key: 'splitOverdue', icon: Shuffle, action: true });
+    actions.push({ key: 'tasksFromChat', icon: CalendarPlus, action: true });
+  }
+  // Phones show two questions next to the action starters, so the composer stays in view.
+  return [
+    ...questions.slice(0, 4).map((q, i) => ({ ...q, phoneHidden: actions.length > 0 && i >= 2 })),
+    ...actions,
+  ];
 }
 
 function AnswerActions({ content, onRegenerate }: { content: string; onRegenerate?: () => void }) {
@@ -77,9 +99,10 @@ function AnswerActions({ content, onRegenerate }: { content: string; onRegenerat
   );
 }
 
-export function AssistantTab({ project }: { project: Project }) {
+export function AssistantTab({ project, canManage }: { project: Project; canManage: boolean }) {
   const { t } = useTranslation();
   const chat = useAssistant(project.id);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const usage = useAiUsage();
   const [draft, setDraft] = useState(() => drafts.get(project.id) ?? '');
 
@@ -88,8 +111,8 @@ export function AssistantTab({ project }: { project: Project }) {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const pinned = useRef(true);
 
-  const starters = useMemo(() => startersFor(project), [project]);
-  const { messages, streaming, error, stopped } = chat;
+  const starters = useMemo(() => startersFor(project, canManage), [project, canManage]);
+  const { messages, streaming, error, stopped, conversationId, title, loading } = chat;
   const last = messages[messages.length - 1];
   const waiting = streaming && last?.role === 'assistant' && !last.content;
   const disabled = usage.data?.enabled === false;
@@ -147,11 +170,78 @@ export function AssistantTab({ project }: { project: Project }) {
 
   const empty = messages.length === 0;
 
+  const openConversation = (conversation: AiConversationSummary) => {
+    setHistoryOpen(false);
+    if (conversation.id === conversationId) return;
+    pinned.current = true;
+    assistant.open(project.id, conversation.id).catch((e: unknown) => {
+      toastError(e);
+      void queryClient.invalidateQueries({ queryKey: qk.ai.conversations(project.id) });
+    });
+  };
+  const newConversation = () => {
+    setHistoryOpen(false);
+    assistant.reset(project.id);
+    window.setTimeout(() => inputRef.current?.focus(), 0);
+  };
+
+  const list = (
+    <ConversationList
+      projectId={project.id}
+      activeId={conversationId}
+      loadingId={loading}
+      onOpen={openConversation}
+      onNew={newConversation}
+      className="h-full"
+    />
+  );
+
   return (
     <div
       ref={paneRef}
-      className="border-line bg-surface -mx-4 -mb-5 flex h-[calc(100dvh-24rem)] min-h-80 flex-col overflow-hidden border-y sm:mx-0 sm:mb-0 sm:rounded-xl sm:border"
+      className="border-line bg-surface -mx-4 -mb-5 flex h-[calc(100dvh-24rem)] min-h-80 overflow-hidden border-y sm:mx-0 sm:mb-0 sm:rounded-xl sm:border"
     >
+      <aside
+        aria-label={t('ai:conversations.title')}
+        className="border-line bg-canvas/40 hidden w-60 shrink-0 border-r lg:block xl:w-64"
+      >
+        {list}
+      </aside>
+      <Sheet
+        open={historyOpen}
+        onOpenChange={setHistoryOpen}
+        side="bottom"
+        title={t('ai:conversations.title')}
+        hideHeader
+        className="lg:hidden"
+      >
+        <div className="-mx-5 h-[60dvh]">{list}</div>
+      </Sheet>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="border-line flex min-h-11 items-center gap-2 border-b py-1.5 pr-2 pl-4 sm:pl-5">
+        <p className="text-ink min-w-0 flex-1 truncate text-[13px] font-medium">
+          {loading ? (
+            <Skeleton className="h-4 w-40" />
+          ) : (
+            (title ?? (empty ? t('ai:conversations.new') : t('ai:conversations.current')))
+          )}
+        </p>
+        <Button
+          size="sm"
+          variant="ghost"
+          leftIcon={<History />}
+          className="lg:hidden"
+          onClick={() => setHistoryOpen(true)}
+        >
+          {t('ai:conversations.open')}
+        </Button>
+        {!empty && (
+          <Button size="sm" variant="ghost" leftIcon={<SquarePen />} className="max-lg:hidden" onClick={newConversation}>
+            {t('ai:assistant.newConversation')}
+          </Button>
+        )}
+      </div>
       <div
         ref={scrollRef}
         onScroll={(e) => {
@@ -171,8 +261,8 @@ export function AssistantTab({ project }: { project: Project }) {
               <AiError error={error} className="mt-5" />
             ) : (
               <ul className="mt-5 grid gap-2 sm:grid-cols-2">
-                {starters.map(({ key, icon: Icon }) => (
-                  <li key={key}>
+                {starters.map(({ key, icon: Icon, action, phoneHidden }) => (
+                  <li key={key} className={cn(phoneHidden && 'max-sm:hidden')}>
                     <button
                       type="button"
                       disabled={disabled || exhausted}
@@ -180,8 +270,11 @@ export function AssistantTab({ project }: { project: Project }) {
                       className="border-line hover:border-line-strong hover:bg-subtle group flex h-full w-full items-center gap-3 rounded-xl border px-3.5 py-3 text-left transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <Icon aria-hidden className="text-muted size-4 shrink-0" />
-                      <span className="text-ink min-w-0 flex-1 text-sm">
-                        {t(`ai:assistant.starters.${key}`)}
+                      <span className="min-w-0 flex-1">
+                        <span className="text-ink block text-sm">{t(`ai:assistant.starters.${key}`)}</span>
+                        {action && (
+                          <span className="text-faint mt-0.5 block text-xs">{t('ai:assistant.startersAction')}</span>
+                        )}
                       </span>
                       <ArrowUp
                         aria-hidden
@@ -213,18 +306,28 @@ export function AssistantTab({ project }: { project: Project }) {
                 );
               }
               const live = isLast && streaming;
+              const steps = message.steps ?? [];
               return (
                 <li key={i} className="flex gap-3">
                   <AiMark className="mt-0.5" />
                   <div className="min-w-0 flex-1">
                     <p className="text-muted mb-1 text-xs font-medium">{t('ai:assistant.name')}</p>
+                    <AssistantSteps steps={steps} contentLength={message.content.length} live={live} />
                     {message.content ? (
                       <Markdown className={cn(live && 'ai-streaming')}>{message.content}</Markdown>
-                    ) : (
+                    ) : live && steps.length === 0 ? (
                       <p role="status" className="text-muted flex items-center gap-2 text-sm leading-6">
                         <span aria-hidden className="bg-accent-ink size-2 animate-pulse rounded-full" />
                         {t('ai:assistant.thinking')}
                       </p>
+                    ) : null}
+                    {message.proposal && (
+                      <ProposalCard
+                        proposal={message.proposal}
+                        projectId={project.id}
+                        conversationId={conversationId}
+                        canManage={canManage}
+                      />
                     )}
                     {isLast && stopped && (
                       <p className="text-faint mt-2 text-xs">{t('ai:assistant.stopped')}</p>
@@ -314,19 +417,10 @@ export function AssistantTab({ project }: { project: Project }) {
                   ? t('ai:assistant.streamingHint')
                   : t('ai:assistant.disclaimer')}
             </p>
-            {!empty && (
-              <button
-                type="button"
-                onClick={() => assistant.reset(project.id)}
-                className="text-muted hover:text-ink inline-flex min-h-6 shrink-0 items-center gap-1.5 rounded-sm text-xs font-medium"
-              >
-                <SquarePen aria-hidden className="size-3.5" />
-                {t('ai:assistant.newConversation')}
-              </button>
-            )}
           </div>
         </div>
       </form>
+      </div>
     </div>
   );
 }

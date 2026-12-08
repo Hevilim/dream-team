@@ -4,6 +4,11 @@
  * strings, dates are `YYYY-MM-DD` strings, ids are UUID strings.
  */
 
+import type { Poll } from './polls';
+import type { AchievementKey } from './achievements';
+import type { Announcement } from './announcements';
+import type { TaskComment } from './taskExtras';
+
 export type ID = string;
 /** UTC ISO-8601, e.g. `2026-12-09T10:15:00Z`. */
 export type ISODateTime = string;
@@ -97,6 +102,19 @@ export interface User extends UserPublic {
   is_demo: boolean;
   created_at: ISODateTime;
   last_login_at: ISODateTime | null;
+  /* v2 (contract E1, E3) — owned by the platform track */
+  two_factor_enabled?: boolean;
+  /** Computed by the server from real data; absent on v1 servers. */
+  onboarding?: UserOnboarding;
+}
+/** Getting-started checklist state (`User.onboarding`). */
+export interface UserOnboarding {
+  created_project: boolean;
+  created_task: boolean;
+  invited_member: boolean;
+  moved_task: boolean;
+  used_ai: boolean;
+  dismissed: boolean;
 }
 
 /** `GET /users/{id}` */
@@ -225,6 +243,12 @@ export interface Project {
   progress: Progress;
   created_at: ISODateTime;
   updated_at: ISODateTime;
+  /** v2: chat messages of other people the caller has not read yet. */
+  unread_messages?: number;
+  /** v2 (D4): built-in template the project was created from, `null` for a blank project. */
+  template_key?: string | null;
+  /** v2 (E5): the caller starred it; `GET /projects` lists starred projects first. */
+  is_starred?: boolean;
 }
 export interface ProjectMember {
   user: UserPublic;
@@ -239,6 +263,8 @@ export interface ProjectCreateInput {
   start_date: ISODate;
   deadline: ISODate;
   color?: string;
+  /** v2 (D4): key from `GET /templates`; creates labels, tasks and a starter note. */
+  template_key?: string;
 }
 export type ProjectUpdateInput = Partial<ProjectCreateInput> & { status?: ProjectStatus };
 
@@ -281,6 +307,21 @@ export interface Task {
   created_at: ISODateTime;
   updated_at: ISODateTime;
   completed_at: ISODateTime | null;
+  /* v2 (contract A, rich tasks; owner: tasks) */
+  labels: Label[];
+  subtasks_total: number;
+  subtasks_done: number;
+  comments_count: number;
+  attachments_count: number;
+  start_date: ISODate | null;
+  estimate_hours: number | null;
+}
+/** Project label (contract A). `color` is `#rrggbb`, lower-case. */
+export interface Label {
+  id: ID;
+  project_id: ID;
+  name: string;
+  color: string;
 }
 export interface TaskCreateInput {
   title: string;
@@ -289,8 +330,14 @@ export interface TaskCreateInput {
   deadline?: ISODate | null;
   assignee_id?: ID | null;
   status?: TaskStatus;
+  /* v2: the complete label set (≤ 10), dates, estimate (0..9999, one decimal) */
+  label_ids?: ID[] | null;
+  start_date?: ISODate | null;
+  estimate_hours?: number | null;
+  /** Create only: initial subtask titles (≤ 30). */
+  subtasks?: string[];
 }
-export type TaskUpdateInput = Partial<TaskCreateInput>;
+export type TaskUpdateInput = Partial<Omit<TaskCreateInput, 'subtasks'>>;
 export interface TaskMoveInput {
   status: TaskStatus;
   /** 0-based index in the target column. */
@@ -301,11 +348,19 @@ export interface ProjectTaskFilters {
   priority?: Priority;
   assignee_id?: ID;
   q?: string;
+  /* v2 */
+  label_id?: ID;
+  overdue?: boolean;
+  due_from?: ISODate;
+  due_to?: ISODate;
 }
 export interface MyTaskFilters {
   status?: TaskStatus;
   priority?: Priority;
   project_id?: ID;
+  /* v2: inclusive, undated tasks are dropped */
+  due_from?: ISODate;
+  due_to?: ISODate;
 }
 
 /* ------------------------------------------------------------------ */
@@ -321,14 +376,39 @@ export interface FileItem {
   content_type: string;
   uploader: UserPublic;
   created_at: ISODateTime;
+  /** v2: set when the file is a task attachment. */
+  task_id: ID | null;
 }
 
 export interface Message {
   id: ID;
   project_id: ID;
   sender: UserPublic;
+  /** For `kind: 'system'` a JSON string (see `parseSystemEvent` in `@/api/messages`). */
   body: string;
   created_at: ISODateTime;
+  /* v2 (contract B / D2) */
+  kind: MessageKind;
+  reply_to: MessageReplyPreview | null;
+  reactions: MessageReaction[];
+  attachments: FileItem[];
+  mentions: UserPublic[];
+  edited_at: ISODateTime | null;
+  is_pinned: boolean;
+  poll: Poll | null;
+}
+export type MessageKind = 'user' | 'ai' | 'system';
+export interface MessageReplyPreview {
+  id: ID;
+  sender: UserPublic;
+  excerpt: string;
+}
+export interface MessageReaction {
+  emoji: string;
+  count: number;
+  /** Always `false` in WebSocket payloads: derive it from `users`. */
+  me: boolean;
+  users: UserPublic[];
 }
 
 interface TaskNotificationBase {
@@ -348,6 +428,20 @@ export interface NotificationDataMap {
   invitation_rejected: { team_id: ID; team_name: string; actor: UserPublic };
   project_added: { project_id: ID; project_name: string; actor: UserPublic };
   team_removed: { team_id: ID; team_name: string; actor: UserPublic };
+  /* v2 (contract A): comments on a task I follow, and @mentions (task comments or chat) */
+  task_comment: TaskNotificationBase & { actor: UserPublic; excerpt: string };
+  mention: {
+    where: 'task_comment' | 'chat';
+    task_id?: ID;
+    task_title?: string;
+    message_id?: ID;
+    project_id: ID;
+    project_name: string;
+    actor: UserPublic;
+    excerpt: string;
+  };
+  /* v2 (contract E3): a badge was earned */
+  achievement_unlocked: { key: AchievementKey };
 }
 export type NotificationType = keyof NotificationDataMap;
 export const NOTIFICATION_TYPES: readonly NotificationType[] = [
@@ -361,6 +455,9 @@ export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   'invitation_rejected',
   'project_added',
   'team_removed',
+  'task_comment',
+  'mention',
+  'achievement_unlocked',
 ];
 
 /** Discriminated union: narrow on `type` to get typed `data`. */
@@ -611,6 +708,23 @@ export interface RealtimeEventMap {
   'project.deleted': { project_id: ID };
   'notification.new': { notification: Notification };
   presence: { project_id: ID; online_user_ids: ID[] };
+  /* v2 chat (contract B / D2) */
+  'message.updated': { project_id: ID; message: Message };
+  typing: { project_id: ID; user: UserPublic };
+  'ai.typing': { project_id: ID };
+  'poll.updated': { project_id: ID; poll: Poll };
+  /* v2 rich tasks (contract A) */
+  'comment.created': { project_id: ID; task_id: ID; comment: TaskComment };
+  'comment.updated': { project_id: ID; task_id: ID; comment: TaskComment };
+  'comment.deleted': { project_id: ID; task_id: ID; comment_id: ID };
+  /* v2 collaboration (contract D1 / D3) */
+  'note.updated': { project_id: ID; note_id: ID };
+  'note.deleted': { project_id: ID; note_id: ID };
+  'meeting.updated': { project_id: ID; meeting_id: ID };
+  'meeting.deleted': { project_id: ID; meeting_id: ID };
+  /* v2 platform (contract E4) */
+  'announcement.new': { announcement: Announcement };
+  'announcement.deleted': { id: ID };
 }
 export type RealtimeEventType = keyof RealtimeEventMap;
 export type RealtimeEvent = {

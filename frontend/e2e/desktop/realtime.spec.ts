@@ -54,12 +54,12 @@ test('a status change by the assignee moves the card on the manager board @cross
   await expect(column('Not done').getByText('Shared task')).toBeVisible();
 
   await worker.getByRole('dialog').getByRole('combobox').first().click();
-  await worker.getByRole('option', { name: 'Done' }).click();
+  await worker.getByRole('option', { name: 'Done', exact: true }).click();
   await expect(column('Done').getByText('Shared task')).toBeVisible();
 
   // The dashboard follows (AC-09 / AC-14).
   await boss.getByRole('link', { name: 'Overview' }).click();
-  await expect(boss.getByText('1 of 1 tasks are done')).toBeVisible();
+  await expect(boss.getByText(/1 of 1 tasks? (is|are) done/)).toBeVisible();
 
   // Deleting the task closes the drawer of whoever has it open.
   await api(`/tasks/${task.id}`, { method: 'DELETE', token: manager.access_token });

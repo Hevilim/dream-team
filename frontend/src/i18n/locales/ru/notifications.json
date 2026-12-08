@@ -23,7 +23,10 @@
     "invitation_accepted": "<b>{{actor}}</b> теперь в команде <b>{{team}}</b>",
     "invitation_rejected": "<b>{{actor}}</b> не присоединится к команде <b>{{team}}</b>: приглашение отклонено",
     "project_added": "Вас добавили в проект <b>{{project}}</b>",
-    "team_removed": "Вас исключили из команды <b>{{team}}</b>"
+    "team_removed": "Вас исключили из команды <b>{{team}}</b>",
+    "task_comment": "<b>{{actor}}</b>: новый комментарий к задаче <b>{{task}}</b>",
+    "mention": "<b>{{actor}}</b> упоминает вас в задаче <b>{{task}}</b>",
+    "mention_chat": "<b>{{actor}}</b> упоминает вас в чате проекта <b>{{project}}</b>"
   },
   "details": {
     "changed": "Изменено: {{fields}}",
@@ -32,7 +35,8 @@
     "hoursLeft_many": "Осталось {{count}} часов",
     "hoursLeft_other": "Осталось {{count}} часа",
     "lessThanHour": "Осталось меньше часа",
-    "wasDue": "Срок был {{date}}"
+    "wasDue": "Срок был {{date}}",
+    "excerpt": "«{{text}}»"
   },
   "fields": {
     "title": "название",

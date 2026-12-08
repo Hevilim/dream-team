@@ -1,4 +1,5 @@
 import { Fragment, memo, type ReactNode } from 'react';
+import { Check } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { ExternalLink, plainDashes, safeHref } from '../collab/text';
 
@@ -244,6 +245,20 @@ const HEADING_CLASS: Record<number, string> = {
   3: 'text-[15px] font-semibold',
 };
 
+const TASK_RE = /^\[([ xX])\]\s+/;
+
+/** `[ ] text` / `[x] text` at the start of a list item → checklist item. */
+function taskItem(item: Block[]): { done: boolean; blocks: Block[] } | null {
+  const first = item[0];
+  if (!first || first.type !== 'p') return null;
+  const m = TASK_RE.exec(first.text);
+  if (!m) return null;
+  return {
+    done: m[1] !== ' ',
+    blocks: [{ type: 'p', text: first.text.slice(m[0].length) }, ...item.slice(1)],
+  };
+}
+
 function renderBlocks(blocks: Block[], keyPrefix: string, tight = false): ReactNode[] {
   return blocks.map((block, index) => {
     const key = `${keyPrefix}${index}`;
@@ -293,11 +308,36 @@ function renderBlocks(blocks: Block[], keyPrefix: string, tight = false): ReactN
               block.ordered ? 'marker:text-muted list-decimal marker:tabular-nums' : 'marker:text-faint list-disc',
             )}
           >
-            {block.items.map((item, i) => (
-              <li key={i} className="pl-0.5 [&>ol]:my-1 [&>ul]:my-1">
-                {renderBlocks(item, `${key}-${i}-`, true)}
-              </li>
-            ))}
+            {block.items.map((item, i) => {
+              const task = taskItem(item);
+              if (task) {
+                // GitHub-style checklist item (`- [ ] todo`, `- [x] done`): read-only box.
+                return (
+                  <li key={i} className="-ml-5 list-none [&>ol]:my-1 [&>ul]:my-1">
+                    <label className="flex items-start gap-2">
+                      <input type="checkbox" checked={task.done} readOnly disabled className="sr-only" />
+                      <span
+                        aria-hidden
+                        className={cn(
+                          'mt-[3px] inline-flex size-[18px] shrink-0 items-center justify-center rounded-[5px] border',
+                          task.done ? 'border-ink bg-accent text-on-accent' : 'border-line-strong bg-surface',
+                        )}
+                      >
+                        {task.done && <Check className="size-3" strokeWidth={3} />}
+                      </span>
+                      <span className={cn('min-w-0', task.done && 'text-muted line-through decoration-1')}>
+                        {renderBlocks(task.blocks, `${key}-${i}-`, true)}
+                      </span>
+                    </label>
+                  </li>
+                );
+              }
+              return (
+                <li key={i} className="pl-0.5 [&>ol]:my-1 [&>ul]:my-1">
+                  {renderBlocks(item, `${key}-${i}-`, true)}
+                </li>
+              );
+            })}
           </Tag>
         );
       }

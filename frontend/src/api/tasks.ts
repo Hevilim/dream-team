@@ -11,6 +11,7 @@ import {
   type TaskMoveInput,
   type TaskUpdateInput,
 } from './types';
+import type { TaskDetail } from './taskExtras';
 
 export const tasksApi = {
   /** Ordered by status, position. */
@@ -23,7 +24,8 @@ export const tasksApi = {
     api.post<Task[]>(`/projects/${projectId}/tasks/bulk`, { tasks }),
   /** Assigned to me, across projects. */
   mine: (filters: MyTaskFilters = {}) => api.get<Task[]>('/tasks/mine', { query: filters }),
-  get: (id: ID) => api.get<Task>(`/tasks/${id}`),
+  /** v2: the detail also carries `subtasks` and `attachments`. */
+  get: (id: ID) => api.get<TaskDetail>(`/tasks/${id}`),
   /** A non-manager assignee may only send `status`. */
   update: (id: ID, input: TaskUpdateInput) => api.patch<Task>(`/tasks/${id}`, input),
   move: (id: ID, input: TaskMoveInput) => api.post<Task>(`/tasks/${id}/move`, input),
@@ -52,7 +54,8 @@ function matchesProjectFilters(task: Task, f: ProjectTaskFilters): boolean {
 
 /** Insert or replace a task in every cached list it belongs to (+ the detail cache). */
 export function upsertTaskInCache(qc: QueryClient, task: Task): void {
-  qc.setQueryData(qk.tasks.detail(task.id), task);
+  // A list `Task` lacks the detail-only fields (subtasks, attachments): merge, never replace.
+  mergeTaskDetail(qc, task);
   for (const [key, list] of qc.getQueriesData<Task[]>({
     queryKey: qk.projects.tasks(task.project_id),
   })) {
@@ -65,6 +68,13 @@ export function upsertTaskInCache(qc: QueryClient, task: Task): void {
   // "My tasks" lists: replace in place; membership changes are handled by invalidation.
   qc.setQueriesData<Task[]>({ queryKey: qk.tasks.mine() }, (list) =>
     list?.map((t) => (t.id === task.id ? task : t)),
+  );
+}
+
+/** Write a task into the detail cache, keeping detail-only fields (only when one is cached). */
+export function mergeTaskDetail(qc: QueryClient, task: Task): void {
+  qc.setQueryData<TaskDetail>(qk.tasks.detail(task.id), (prev) =>
+    prev ? { ...prev, ...task } : prev,
   );
 }
 
@@ -198,7 +208,7 @@ export function useMoveTask() {
     },
     onError: (_err, _vars, ctx) => restore(qc, ctx?.snapshot),
     onSuccess: (task) => {
-      qc.setQueryData(qk.tasks.detail(task.id), task);
+      mergeTaskDetail(qc, task);
       invalidateTaskAggregates(qc, task.project_id);
     },
     // Other cards in the column were renumbered on the server: reconcile positions.

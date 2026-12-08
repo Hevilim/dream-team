@@ -42,7 +42,7 @@ test.describe('admin section', () => {
     await page.getByRole('menuitem', { name: 'Deactivate' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Deactivate' }).click();
     await expect(toast(page, /was deactivated/)).toBeVisible();
-    await expect(page.getByRole('main').getByText('Deactivated')).toBeVisible();
+    await expect(page.getByRole('main').getByText('Deactivated').first()).toBeVisible();
 
     await page.goto('/app/admin/logs?action=admin.user_role_changed');
     await expect(page.getByRole('main').getByText(target.user.username).first()).toBeVisible();

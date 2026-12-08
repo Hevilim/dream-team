@@ -49,5 +49,6 @@
     "projects": "Projects",
     "logs": "Activity log",
     "passwordResets": "Password resets"
-  }
+  },
+  "calendar": "Calendar"
 }

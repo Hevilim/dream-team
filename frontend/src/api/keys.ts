@@ -51,7 +51,14 @@ export const qk = {
       ['projects', 'detail', id, 'tasks', filters] as const,
     files: (id: ID) => ['projects', 'detail', id, 'files'] as const,
     messages: (id: ID) => ['projects', 'detail', id, 'messages'] as const,
+    pinnedMessages: (id: ID) => ['projects', 'detail', id, 'messages-pinned'] as const,
+    messageSearch: (id: ID, q: string) => ['projects', 'detail', id, 'messages-search', q] as const,
+    /** Client-side cache of message translations (contract B), one entry per message + language. */
+    messageTranslation: (messageId: ID, lang: string) =>
+      ['message-translation', messageId, lang] as const,
     aiReport: (id: ID) => ['projects', 'detail', id, 'ai-report'] as const,
+    /** v2 rich tasks: project labels (refetched by `project.updated`). */
+    labels: (id: ID) => ['projects', 'detail', id, 'labels'] as const,
   },
 
   tasks: {
@@ -59,6 +66,15 @@ export const qk = {
     mine: () => ['tasks', 'mine'] as const,
     mineList: (filters: MyTaskFilters = {}) => ['tasks', 'mine', filters] as const,
     detail: (id: ID) => ['tasks', 'detail', id] as const,
+    /* v2 rich tasks */
+    comments: (id: ID) => ['tasks', 'comments', id] as const,
+    events: (id: ID) => ['tasks', 'events', id] as const,
+  },
+
+  /** v2: `GET /calendar?from=&to=` (my deadlines, project deadlines, chosen meetings). */
+  calendar: {
+    all: ['calendar'] as const,
+    range: (from: string, to: string) => ['calendar', from, to] as const,
   },
 
   notifications: {
@@ -84,7 +100,26 @@ export const qk = {
     passwordResets: ['admin', 'password-resets'] as const,
   },
 
+  /* v2 platform (contract E): 2FA, push, achievements, announcements */
+  platform: {
+    pushKey: ['push', 'public-key'] as const,
+    notificationPrefs: ['me', 'notification-preferences'] as const,
+    achievements: ['me', 'achievements'] as const,
+    stats: ['me', 'stats'] as const,
+    announcements: ['announcements', 'active'] as const,
+  },
+  adminPlatform: {
+    aiUsage: (days: number) => ['admin', 'ai-usage', days] as const,
+    health: ['admin', 'health'] as const,
+    announcements: ['admin', 'announcements'] as const,
+  },
+
   ai: {
     usage: ['ai', 'usage'] as const,
+    conversations: (projectId: ID) => ['ai', 'conversations', projectId] as const,
+    conversation: (id: ID) => ['ai', 'conversation', id] as const,
+    briefing: ['ai', 'briefing'] as const,
+    digest: (projectId: ID, period: string) => ['ai', 'digest', projectId, period] as const,
+    portfolioReport: ['ai', 'portfolio-report'] as const,
   },
 } as const;

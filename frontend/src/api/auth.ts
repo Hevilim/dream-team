@@ -17,7 +17,12 @@ import type {
 export const authApi = {
   register: (input: RegisterInput) =>
     api.post<AuthResponse>('/auth/register', input, { auth: false }),
-  login: (input: LoginInput) => api.post<AuthResponse>('/auth/login', input, { auth: false }),
+  /** v2: an account with 2FA answers with a challenge instead of a session (contract E1). */
+  login: (input: LoginInput) =>
+    api.post<AuthResponse | TwoFactorChallenge>('/auth/login', input, { auth: false }),
+  /** Second step of a 2FA login: a TOTP code or a recovery code (`abcde-fghjk`). */
+  verifyTwoFactor: (input: { challenge_token: string; code: string }) =>
+    api.post<AuthResponse>('/auth/2fa/verify', input, { auth: false }),
   refresh: (refresh_token: string) =>
     api.post<AuthResponse>('/auth/refresh', { refresh_token }, { auth: false }),
   logout: (refresh_token: string) =>
@@ -44,9 +49,35 @@ function useStartSession() {
   };
 }
 
+/** `POST /auth/login` answered "enter your code" (contract E1); the challenge lives 5 minutes. */
+export interface TwoFactorChallenge {
+  two_factor_required: true;
+  challenge_token: string;
+}
+
+export function isTwoFactorChallenge(
+  res: AuthResponse | TwoFactorChallenge | undefined,
+): res is TwoFactorChallenge {
+  return Boolean(res && 'challenge_token' in res && res.challenge_token);
+}
+
+/**
+ * Resolves with the session, or with a `TwoFactorChallenge` for accounts with 2FA — then
+ * finish with `useVerifyTwoFactor`. A session is stored only once it exists.
+ */
 export function useLogin() {
   const start = useStartSession();
-  return useMutation({ mutationFn: authApi.login, onSuccess: start });
+  return useMutation({
+    mutationFn: authApi.login,
+    onSuccess: (res) => {
+      if (!isTwoFactorChallenge(res)) start(res);
+    },
+  });
+}
+
+export function useVerifyTwoFactor() {
+  const start = useStartSession();
+  return useMutation({ mutationFn: authApi.verifyTwoFactor, onSuccess: start });
 }
 
 export function useRegister() {

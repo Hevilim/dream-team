@@ -71,7 +71,7 @@ test('the language button name contains its visible text', async ({ page }) => {
   await expect(button).toHaveText('EN');
   await expect(button).toHaveAccessibleName(/EN/);
   await button.click();
-  await page.getByRole('menuitemcheckbox', { name: 'Русский' }).click();
+  await page.getByRole('menuitemradio', { name: 'Русский' }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('lang', 'ru');

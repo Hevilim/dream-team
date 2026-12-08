@@ -36,28 +36,34 @@ export default defineConfig({
   projects: [
     {
       name: 'mobile-chromium',
+      outputDir: './test-results-mobile',
       testMatch: /mobile\/.*\.spec\.ts/,
       use: { ...iPhone, browserName: 'chromium' },
     },
     {
       name: 'mobile-webkit',
+      outputDir: './test-results-mobile',
       testMatch: /mobile\/.*\.spec\.ts/,
       use: { ...iPhone, browserName: 'webkit' },
     },
     // Desktop: everything in Chromium, the flows tagged @cross also in Firefox and WebKit (NFR-25).
+    // Own output folder: a phone run started at the same time would wipe shared artifacts.
     {
       name: 'desktop-chromium',
+      outputDir: './test-results-desktop',
       testMatch: /desktop\/.*\.spec\.ts/,
       use: { browserName: 'chromium', viewport: { width: 1280, height: 720 } },
     },
     {
       name: 'desktop-firefox',
+      outputDir: './test-results-desktop',
       testMatch: /desktop\/.*\.spec\.ts/,
       grep: /@cross/,
       use: { browserName: 'firefox', viewport: { width: 1280, height: 720 } },
     },
     {
       name: 'desktop-webkit',
+      outputDir: './test-results-desktop',
       testMatch: /desktop\/.*\.spec\.ts/,
       grep: /@cross/,
       use: { browserName: 'webkit', viewport: { width: 1280, height: 720 } },

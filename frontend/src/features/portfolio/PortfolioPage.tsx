@@ -189,7 +189,7 @@ function ProjectsSection({ projects }: { projects: PortfolioProject[] }) {
           />
           <Link
             to={routes.project(project.id)}
-            className="hover:underline underline-offset-2 min-w-0 truncate rounded-sm font-medium md:max-w-64"
+            className="hover:underline underline-offset-2 min-w-0 truncate rounded-sm font-medium md:max-w-52 2xl:max-w-64"
           >
             {project.name}
           </Link>

@@ -1,9 +1,28 @@
 import type { QueryClient } from '@tanstack/react-query';
+import { addAnnouncementToCache, removeAnnouncementFromCache } from '@/api/announcements';
 import { qk } from '@/api/keys';
-import { appendMessageToCache, removeMessageFromCache } from '@/api/messages';
+import {
+  appendMessageToCache,
+  countIncomingMessage,
+  removeMessageFromCache,
+  setChatViewer,
+  upsertMessageInCache,
+} from '@/api/messages';
+import { writePollToCache } from '@/api/polls';
+import {
+  patchTaskDetail,
+  refreshTaskExtras,
+  removeCommentFromCache,
+  upsertCommentInCache,
+  type TaskDetail,
+} from '@/api/taskExtras';
 import { addNotificationToCache, bindNotificationReadSync } from '@/api/notifications';
 import { invalidateTaskAggregates, removeTaskFromCache, upsertTaskInCache } from '@/api/tasks';
 import type { FileItem, Project } from '@/api/types';
+import { bindActivityRealtime } from '@/api/activity';
+import { bindMeetingsRealtime } from '@/api/meetings';
+import { bindNotesRealtime } from '@/api/notes';
+import { useAuthStore } from '@/stores/auth';
 import { usePresenceStore } from './presence';
 import { realtime } from './socket';
 
@@ -15,7 +34,20 @@ export function bindRealtimeToCache(qc: QueryClient): () => void {
   const offs = [
     bindNotificationReadSync(qc),
 
-    realtime.on('message.new', ({ message }) => appendMessageToCache(qc, message)),
+    realtime.on('message.new', ({ message }) => {
+      setChatViewer(useAuthStore.getState().user?.id ?? null);
+      appendMessageToCache(qc, message);
+      countIncomingMessage(qc, message);
+    }),
+
+    // v2 chat: edits, reactions, pins and poll votes.
+    realtime.on('message.updated', ({ message }) => {
+      setChatViewer(useAuthStore.getState().user?.id ?? null);
+      upsertMessageInCache(qc, message);
+    }),
+    realtime.on('poll.updated', ({ poll }) =>
+      writePollToCache(qc, poll, useAuthStore.getState().user?.id ?? null),
+    ),
 
     realtime.on('message.deleted', ({ project_id, message_id }) =>
       removeMessageFromCache(qc, project_id, message_id),
@@ -34,6 +66,34 @@ export function bindRealtimeToCache(qc: QueryClient): () => void {
     realtime.on('task.deleted', ({ project_id, task_id }) => {
       removeTaskFromCache(qc, project_id, task_id);
       invalidateTaskAggregates(qc, project_id);
+    }),
+
+    /* v2 rich tasks (track A): detail extras, comments, attachments, calendar */
+    realtime.on('task.updated', ({ task }) => {
+      refreshTaskExtras(qc, task.id);
+      void qc.invalidateQueries({ queryKey: qk.calendar.all });
+    }),
+    realtime.on('task.created', () => void qc.invalidateQueries({ queryKey: qk.calendar.all })),
+    realtime.on('task.deleted', () => void qc.invalidateQueries({ queryKey: qk.calendar.all })),
+    realtime.on('comment.created', ({ comment }) => upsertCommentInCache(qc, comment)),
+    realtime.on('comment.updated', ({ comment }) => upsertCommentInCache(qc, comment)),
+    realtime.on('comment.deleted', ({ task_id, comment_id }) =>
+      removeCommentFromCache(qc, task_id, comment_id),
+    ),
+    realtime.on('file.created', ({ file }) => {
+      if (!file.task_id) return;
+      patchTaskDetail(qc, file.task_id, (d) =>
+        d.attachments.some((f) => f.id === file.id)
+          ? d
+          : { ...d, attachments: [file, ...d.attachments] },
+      );
+    }),
+    realtime.on('file.deleted', ({ file_id }) => {
+      qc.setQueriesData<TaskDetail>({ queryKey: ['tasks', 'detail'] }, (d) =>
+        d?.attachments?.some((f) => f.id === file_id)
+          ? { ...d, attachments: d.attachments.filter((f) => f.id !== file_id) }
+          : d,
+      );
     }),
 
     realtime.on('file.created', ({ project_id, file }) => {
@@ -97,6 +157,22 @@ export function bindRealtimeToCache(qc: QueryClient): () => void {
     realtime.on('presence', ({ project_id, online_user_ids }) =>
       usePresenceStore.getState().set(project_id, online_user_ids),
     ),
+
+    // v2 collaboration: notes, meetings, activity feed (live without a refresh).
+    ...bindNotesRealtime(qc, realtime.on.bind(realtime)),
+    ...bindMeetingsRealtime(qc, realtime.on.bind(realtime)),
+    ...bindActivityRealtime(qc, realtime.on.bind(realtime)),
+
+    // v2 platform: announcements banner, achievements.
+    realtime.on('announcement.new', ({ announcement }) =>
+      addAnnouncementToCache(qc, announcement),
+    ),
+    realtime.on('announcement.deleted', ({ id }) => removeAnnouncementFromCache(qc, id)),
+    realtime.on('notification.new', ({ notification }) => {
+      if (notification.type !== 'achievement_unlocked') return;
+      void qc.invalidateQueries({ queryKey: qk.platform.achievements });
+      void qc.invalidateQueries({ queryKey: qk.platform.stats });
+    }),
 
     // Events were missed while the socket was down: refetch what is on screen.
     realtime.onStatus((status, { reconnected }) => {

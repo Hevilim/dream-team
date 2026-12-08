@@ -1,9 +1,11 @@
 import {
   AlarmClock,
+  AtSign,
   CalendarX,
   CircleCheck,
   FolderPlus,
   MailPlus,
+  MessageSquareText,
   PencilLine,
   UserCheck,
   UserMinus,
@@ -31,6 +33,8 @@ export const NOTIFICATION_STYLE: Record<NotificationType, { icon: LucideIcon; to
   invitation_rejected: { icon: UserX, tone: 'neutral' },
   project_added: { icon: FolderPlus, tone: 'brand' },
   team_removed: { icon: UserMinus, tone: 'danger' },
+  task_comment: { icon: MessageSquareText, tone: 'neutral' },
+  mention: { icon: AtSign, tone: 'brand' },
 };
 
 /** Where a click on the notification leads. */
@@ -51,6 +55,13 @@ export function notificationLink(n: Notification): string {
       return routes.project(n.data.project_id);
     case 'team_removed':
       return routes.teams;
+    // v2: comments and mentions open the task on its Comments tab (a chat mention opens the chat).
+    case 'task_comment':
+      return routes.taskComments(n.data.project_id, n.data.task_id);
+    case 'mention':
+      return n.data.where === 'chat' || !n.data.task_id
+        ? routes.project(n.data.project_id, 'chat')
+        : routes.taskComments(n.data.project_id, n.data.task_id);
     default:
       return routes.app;
   }
@@ -71,13 +82,19 @@ function values(n: Notification, t: TFunction): Record<string, string> {
 
 const known = (n: Notification) => n.type in NOTIFICATION_STYLE;
 
+/** Translation key of the headline (a chat mention reads differently from a task one). */
+const typeKey = (n: Notification) =>
+  n.type === 'mention' && (n.data.where === 'chat' || !n.data.task_id)
+    ? 'notifications:types.mention_chat'
+    : `notifications:types.${n.type}`;
+
 /** Localised headline with emphasised names. */
 export function NotificationTitle({ notification: n }: { notification: Notification }) {
   const { t } = useTranslation();
   if (!known(n)) return <>{t('notifications:toastTitle')}</>;
   return (
     <Trans
-      i18nKey={`notifications:types.${n.type}`}
+      i18nKey={typeKey(n)}
       values={values(n, t)}
       components={{ b: <span className="text-ink font-semibold" /> }}
     />
@@ -87,7 +104,7 @@ export function NotificationTitle({ notification: n }: { notification: Notificat
 /** Plain-text headline (toasts, aria-labels). */
 export function notificationText(n: Notification, t: TFunction): string {
   if (!known(n)) return t('notifications:toastTitle');
-  return t(`notifications:types.${n.type}`, values(n, t)).replace(/<\/?b>/g, '');
+  return t(typeKey(n), values(n, t)).replace(/<\/?b>/g, '');
 }
 
 /** Secondary line: what changed / time left / who and where. */
@@ -113,12 +130,19 @@ export function notificationDetail(n: Notification, t: TFunction): string {
     case 'task_overdue':
       parts.push(t('notifications:details.wasDue', { date: formatDate(n.data.deadline) }));
       break;
+    case 'task_comment':
+    case 'mention':
+      if (n.data.excerpt) parts.push(t('notifications:details.excerpt', { text: n.data.excerpt }));
+      break;
     default:
       break;
   }
   const d = n.data as Record<string, unknown>;
   // The actor is already in the headline for these two types.
-  if (d.actor && n.type !== 'invitation_accepted' && n.type !== 'invitation_rejected') {
+  if (
+    d.actor &&
+    !['invitation_accepted', 'invitation_rejected', 'task_comment', 'mention'].includes(n.type)
+  ) {
     parts.push(displayName(d.actor as Parameters<typeof displayName>[0]));
   }
   if (typeof d.project_name === 'string' && n.type !== 'project_added') parts.push(d.project_name);

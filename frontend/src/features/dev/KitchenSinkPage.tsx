@@ -97,6 +97,13 @@ const task = (i: number, status: TaskStatus, priority: Priority): Task => ({
   created_at: '2026-12-01T10:00:00Z',
   updated_at: '2026-12-01T10:00:00Z',
   completed_at: null,
+  labels: [],
+  subtasks_total: 0,
+  subtasks_done: 0,
+  comments_count: 0,
+  attachments_count: 0,
+  start_date: null,
+  estimate_hours: null,
 });
 const tasks = [
   task(0, 'in_progress', 'high'),

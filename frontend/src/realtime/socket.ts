@@ -88,6 +88,11 @@ class RealtimeClient {
     return this.ws?.readyState === WebSocket.OPEN;
   }
 
+  /** v2 chat: "I am typing" in a project (the caller throttles; dropped while offline). */
+  sendTyping(projectId: string): void {
+    this.send({ type: 'typing', project_id: projectId });
+  }
+
   /* ---- internals -------------------------------------------------- */
 
   private open(): void {

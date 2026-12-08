@@ -21,14 +21,18 @@
     "invitation_accepted": "<b>{{actor}}</b> <b>{{team}}</b> командасына қосылды",
     "invitation_rejected": "<b>{{actor}}</b> <b>{{team}}</b> командасына шақырудан бас тартты",
     "project_added": "Сізді <b>{{project}}</b> жобасына қосты",
-    "team_removed": "Сізді <b>{{team}}</b> командасынан шығарды"
+    "team_removed": "Сізді <b>{{team}}</b> командасынан шығарды",
+    "task_comment": "<b>{{actor}}</b> <b>{{task}}</b> тапсырмасына пікір қалдырды",
+    "mention": "<b>{{actor}}</b> сізді <b>{{task}}</b> тапсырмасында атап өтті",
+    "mention_chat": "<b>{{actor}}</b> сізді <b>{{project}}</b> жобасының чатында атап өтті"
   },
   "details": {
     "changed": "Өзгергені: {{fields}}",
     "hoursLeft_one": "{{count}} сағат қалды",
     "hoursLeft_other": "{{count}} сағат қалды",
     "lessThanHour": "Бір сағатқа жетпейтін уақыт қалды",
-    "wasDue": "Мерзімі {{date}} болған"
+    "wasDue": "Мерзімі {{date}} болған",
+    "excerpt": "«{{text}}»"
   },
   "fields": {
     "title": "атауы",
