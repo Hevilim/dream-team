@@ -1,0 +1,124 @@
+{
+  "description": "Groups of people you can add to a project in one go.",
+  "create": "New team",
+  "noDescription": "No description",
+  "pendingBanner_one": "You have {{count}} pending invitation",
+  "pendingBanner_other": "You have {{count}} pending invitations",
+  "empty": {
+    "title": "No teams yet",
+    "text": "Create a team, invite your groupmates and assign the whole team to a project at once."
+  },
+  "form": {
+    "createTitle": "New team",
+    "createText": "You become the team's manager and can invite people right after.",
+    "editTitle": "Edit team",
+    "createSubmit": "Create team",
+    "name": "Team name",
+    "namePlaceholder": "For example, Web Dev Group 21",
+    "description": "Description",
+    "descriptionHint": "What the team does or which course it belongs to.",
+    "created": "Team “{{name}}” created",
+    "updated": "Team updated"
+  },
+  "detail": {
+    "created": "Created {{date}}",
+    "invite": "Invite",
+    "managersOnly": "Only team managers can invite people",
+    "actions": "Team actions",
+    "edit": "Edit team",
+    "leave": "Leave team",
+    "delete": "Delete team",
+    "members": "Members",
+    "projects": "Projects",
+    "projectsEmpty": {
+      "title": "Not assigned to a project yet",
+      "text": "A project manager can add this team on the project's Members tab."
+    }
+  },
+  "members": {
+    "roleChanged": {
+      "manager": "{{name}} is now a manager",
+      "member": "{{name}} is now a member"
+    },
+    "remove": {
+      "title": "Remove {{name}} from the team?",
+      "text": "They lose access to the projects this team is assigned to, and their tasks there become unassigned.",
+      "done": "{{name}} was removed from the team",
+      "action": "Remove from team"
+    },
+    "joined": "joined {{date}}",
+    "actions": "Actions for {{name}}",
+    "viewProfile": "View profile",
+    "makeManager": "Make manager",
+    "makeMember": "Make member"
+  },
+  "pending": {
+    "title": "Pending invitations",
+    "by": "Invited by {{name}}",
+    "empty": {
+      "title": "No pending invitations",
+      "text": "People you invite appear here until they answer."
+    },
+    "cancel": {
+      "title": "Cancel the invitation for {{name}}?",
+      "text": "They will no longer be able to accept it. You can invite them again later.",
+      "confirm": "Cancel invitation",
+      "keep": "Keep",
+      "done": "Invitation cancelled",
+      "action": "Cancel invitation"
+    }
+  },
+  "leave": {
+    "title": "Leave “{{name}}”?",
+    "text": "You lose access to the projects this team is assigned to, and your tasks there become unassigned.",
+    "confirm": "Leave team",
+    "lastManager": "You're the only manager of this team. Make someone else a manager first, or delete the team.",
+    "done": "You left “{{name}}”"
+  },
+  "delete": {
+    "title": "Delete “{{name}}”?",
+    "text": "The team is removed from all its projects. Members who had access only through this team lose it, and their tasks become unassigned. This can't be undone.",
+    "typeLabel": "Type <b>{{name}}</b> to confirm",
+    "confirm": "Delete team",
+    "done": "Team “{{name}}” deleted"
+  },
+  "invite": {
+    "title": "Invite to “{{team}}”",
+    "text": "The person gets a notification and joins after accepting.",
+    "demoNote": "In the demo you can add only the sample teammates — they join right away. Try searching for “a”.",
+    "placeholder": "Search by name or username",
+    "hint": {
+      "title": "Find a person",
+      "text": "Type at least 2 characters of a name or username."
+    },
+    "empty": {
+      "title": "No one found for “{{query}}”",
+      "text": "Check the spelling. The person needs a DreamTeam account first."
+    },
+    "member": "In the team",
+    "invited": "Invited",
+    "send": "Invite",
+    "joined": "{{name}} joined the team",
+    "done": "Invitation sent to {{name}}"
+  },
+  "invitations": {
+    "description": "Teams that want you on board. Accept to get access to their projects.",
+    "empty": {
+      "title": "No pending invitations",
+      "text": "When someone invites you to a team, the invitation shows up here right away.",
+      "action": "Go to teams"
+    },
+    "gone": "This invitation is no longer valid.",
+    "accepted": "You joined “{{team}}”",
+    "openTeam": "Open team",
+    "declineConfirm": {
+      "title": "Decline the invitation to “{{team}}”?",
+      "text": "The team manager will be notified. They can invite you again later."
+    },
+    "decline": "Decline",
+    "declined": "Invitation to “{{team}}” declined",
+    "accept": "Accept",
+    "new": "New",
+    "from": "Invited by {{name}}"
+  }
+}

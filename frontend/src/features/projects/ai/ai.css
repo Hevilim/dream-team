@@ -1,0 +1,49 @@
+/* Streaming caret after the last rendered block of an answer. */
+.ai-streaming > :last-child::after {
+  content: '';
+  display: inline-block;
+  width: 0.45em;
+  height: 1em;
+  margin-left: 0.15em;
+  vertical-align: -0.15em;
+  border-radius: 1px;
+  background: var(--accent);
+  animation: ai-caret 1s steps(2, start) infinite;
+}
+@keyframes ai-caret {
+  to {
+    visibility: hidden;
+  }
+}
+
+/*
+ * Printable status report: a copy of the report is rendered into `.ai-print-root` directly
+ * under <body>. On paper only that copy is shown, so "Print → Save as PDF" gives a clean document.
+ */
+.ai-print-root {
+  display: none;
+}
+@media print {
+  @page {
+    margin: 16mm 14mm;
+  }
+  html,
+  body {
+    background: #fff !important;
+  }
+  #root,
+  [data-sonner-toaster] {
+    display: none !important;
+  }
+  .ai-print-root {
+    display: block;
+    font-size: 11pt;
+  }
+  .ai-print-root .print-avoid-break {
+    break-inside: avoid;
+  }
+  .ai-print-root * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

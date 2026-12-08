@@ -1,0 +1,77 @@
+{
+  "title": "Project chat",
+  "logLabel": "Messages",
+  "reconnecting": "Connection lost. Reconnecting — new messages will appear when it's back.",
+  "loadOlder": "Show earlier messages",
+  "loadingOlder": "Loading earlier messages…",
+  "beginning": "This is the beginning of the conversation",
+  "jumpToLatest": "Jump to the latest messages",
+  "newMessages_one": "{{count}} new message",
+  "newMessages_other": "{{count}} new messages",
+  "empty": {
+    "title": "No messages yet",
+    "text": "Agree on who does what, share updates and ask questions. Everyone on the project sees this chat."
+  },
+  "presence": {
+    "title": "Members",
+    "summary": "{{online}} of {{total}} online",
+    "online": "Online",
+    "offline": "Offline",
+    "you": "(you)"
+  },
+  "message": {
+    "actions": "Message actions",
+    "copy": "Copy text",
+    "copied": "Message copied",
+    "a11y": "{{name}}, {{time}}:",
+    "sending": "Sending…",
+    "failed": "Not sent"
+  },
+  "delete": {
+    "title": "Delete this message?",
+    "textOwn": "It will disappear for everyone in the project. This can't be undone.",
+    "textOther": "You're deleting another member's message as a project manager. It will disappear for everyone and can't be restored.",
+    "done": "Message deleted"
+  },
+  "composer": {
+    "label": "Message",
+    "placeholder": "Write a message…",
+    "send": "Send",
+    "hint": "<k>Enter</k> to send · <k>Shift</k> + <k>Enter</k> for a new line",
+    "counter": "{{used}} / {{max}}",
+    "tooLong_one": "{{formatted}} character over the limit",
+    "tooLong_other": "{{formatted}} characters over the limit"
+  },
+  "summary": {
+    "button": "Summarise",
+    "hint": "AI summary of the latest messages",
+    "disabled": "AI features are turned off on this server",
+    "title": "Chat summary",
+    "description": "Based on the latest 80 messages.",
+    "loading": "Reading the latest messages… This usually takes 5–15 seconds.",
+    "regenerate": "Summarise again",
+    "copy": "Copy summary",
+    "copied": "Summary copied",
+    "copyFailed": "Couldn't copy. Select the text and copy it manually.",
+    "noActions": "No action items were mentioned.",
+    "noDecisions": "No decisions were recorded.",
+    "disclaimer": "Written by AI from the chat messages. Check the important details against the chat itself.",
+    "sections": {
+      "summary": "Summary",
+      "actions": "Action items",
+      "decisions": "Decisions"
+    },
+    "empty": {
+      "title": "Nothing to summarise yet",
+      "text": "There aren't enough messages in the chat for a useful summary."
+    },
+    "errors": {
+      "limitTitle": "Today's AI limit is used up",
+      "limitText": "You've reached the daily number of AI requests. The limit resets tomorrow.",
+      "unavailableTitle": "The AI service didn't respond",
+      "unavailableText": "This is on our side, not yours. Try again in a minute.",
+      "genericTitle": "Couldn't summarise the chat",
+      "genericText": "Check your connection and try again."
+    }
+  }
+}

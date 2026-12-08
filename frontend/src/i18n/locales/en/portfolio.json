@@ -1,0 +1,85 @@
+{
+  "subtitle": "Every active project you manage: where it stands against the plan, what is late and who is overloaded.",
+  "showLess": "Show less",
+  "empty": {
+    "title": "No projects to oversee yet",
+    "text": "The portfolio shows active projects where you are a project manager. Create a project, or ask to be made a manager of an existing one.",
+    "action": "Go to projects"
+  },
+  "totals": {
+    "label": "Portfolio totals",
+    "projects": "Active projects",
+    "tasks": "Tasks",
+    "done": "Done",
+    "doneHint": "{{percent}} of all tasks",
+    "overdue": "Overdue tasks",
+    "overdueHint": "past their deadline",
+    "noOverdue": "nothing is late",
+    "members": "People involved"
+  },
+  "projects": {
+    "title": "Projects",
+    "showAll_one": "Show {{count}} project",
+    "showAll_other": "Show all {{count}} projects"
+  },
+  "columns": {
+    "project": "Project",
+    "health": "Health",
+    "progress": "Progress",
+    "timeLeft": "Deadline",
+    "overdue": "Overdue",
+    "members": "Members"
+  },
+  "progressLabel": "Progress of {{name}}",
+  "expected": "plan {{percent}}",
+  "healthRules": {
+    "title": "How health is calculated",
+    "off_track": "The deadline has passed with tasks still open, or progress is more than 30 points behind the plan.",
+    "at_risk": "Progress is more than 10 points behind the plan, or at least one task is overdue.",
+    "on_track": "Progress keeps up with the plan and no task is overdue.",
+    "marker": "The plan is the share of the project's timeline that has already passed — the mark on each progress bar."
+  },
+  "reason": {
+    "pastDeadline_one": "Deadline passed, {{count}} task open",
+    "pastDeadline_other": "Deadline passed, {{count}} tasks open",
+    "behind_one": "{{count}} point behind the plan",
+    "behind_other": "{{count}} points behind the plan",
+    "overdueTasks_one": "{{count}} overdue task",
+    "overdueTasks_other": "{{count}} overdue tasks",
+    "ahead": "Ahead of the plan",
+    "onPace": "Keeping up with the plan"
+  },
+  "filter": {
+    "label": "Filter by health",
+    "empty": "No projects with this health",
+    "reset": "Show all projects"
+  },
+  "sort": {
+    "label": "Sort projects",
+    "health": "By health",
+    "deadline": "By deadline"
+  },
+  "overdue": {
+    "title": "Most overdue tasks",
+    "text": "Open tasks past their deadline, the longest overdue first",
+    "empty": "Nothing is overdue",
+    "emptyText": "Every open task is still within its deadline.",
+    "showAll_one": "Show {{count}} task",
+    "showAll_other": "Show all {{count}} tasks"
+  },
+  "workload": {
+    "title": "Team workload",
+    "text": "Open tasks per person across your projects",
+    "empty": "No assigned tasks",
+    "emptyText": "Once open tasks have assignees, their load shows up here.",
+    "onSchedule": "On schedule",
+    "overdue": "Overdue",
+    "summary": "{{name}}: {{open}}, {{overdue}}",
+    "openCount_one": "{{count}} open task",
+    "openCount_other": "{{count}} open tasks",
+    "overdueCount_one": "{{count}} overdue",
+    "overdueCount_other": "{{count}} overdue",
+    "showAll_one": "Show {{count}} person",
+    "showAll_other": "Show all {{count}} people"
+  }
+}

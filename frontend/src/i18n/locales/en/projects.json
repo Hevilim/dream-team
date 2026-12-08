@@ -1,0 +1,154 @@
+{
+  "create": "New project",
+  "list": {
+    "subtitle": "Everything you're part of — your own projects and the ones shared with your teams.",
+    "statusFilter": "Project status",
+    "active": "Active",
+    "archived": "Archived",
+    "searchPlaceholder": "Search projects",
+    "sortLabel": "Sort projects",
+    "sort": {
+      "deadline": "Deadline: soonest first",
+      "name": "Name: A to Z",
+      "progress": "Progress: highest first",
+      "updated": "Recently updated"
+    },
+    "noDescription": "No description",
+    "noTasks": "No tasks yet",
+    "tasksDone": "{{done}} of {{total}} tasks done",
+    "progressLabel": "Progress of {{name}}",
+    "clearSearch": "Clear search",
+    "empty": {
+      "title": "No projects yet",
+      "text": "A project keeps a team's tasks, files and chat in one place. Create the first one — it takes a minute."
+    },
+    "emptyArchived": {
+      "title": "Nothing in the archive",
+      "text": "Finished projects you archive will be kept here, out of the way but not lost."
+    },
+    "noResults": {
+      "title": "No projects match",
+      "text": "Nothing found for “{{q}}”. Check the spelling or try another word."
+    }
+  },
+  "form": {
+    "createTitle": "New project",
+    "createText": "You become the project manager and can add people right after.",
+    "editTitle": "Edit project",
+    "submitCreate": "Create project",
+    "name": "Name",
+    "namePlaceholder": "e.g. Marketing research",
+    "description": "Description",
+    "descriptionPlaceholder": "What is the goal and what should the result be?",
+    "startDate": "Start date",
+    "deadline": "Deadline",
+    "color": "Colour",
+    "colorOption": "Colour {{n}}"
+  },
+  "actions": {
+    "menu": "Actions for {{name}}",
+    "edit": "Edit project",
+    "archive": "Archive",
+    "restore": "Restore from archive",
+    "delete": "Delete project"
+  },
+  "archive": {
+    "title": "Archive “{{name}}”?",
+    "text": "The project moves to the archive and disappears from the active list. Nothing is deleted — you can restore it at any time."
+  },
+  "delete": {
+    "title": "Delete “{{name}}”?",
+    "text_one": "This permanently deletes the project with its {{count}} task, all files and the chat. It can't be undone.",
+    "text_other": "This permanently deletes the project with its {{count}} tasks, all files and the chat. It can't be undone.",
+    "typeLabel": "Type “{{name}}” to confirm",
+    "confirm": "Delete forever"
+  },
+  "toast": {
+    "created": "Project “{{name}}” created",
+    "updated": "Project updated",
+    "archived": "Project archived",
+    "restored": "Project restored",
+    "deleted": "Project “{{name}}” deleted"
+  },
+  "overview": {
+    "stats": {
+      "label": "Task summary",
+      "total": "Total tasks",
+      "overdue": "Overdue",
+      "overdueHint": "Past the deadline, not done"
+    },
+    "completion": {
+      "title": "Overall completion",
+      "ringLabel": "Share of completed tasks",
+      "allDone": "All done",
+      "doneOf_one": "{{done}} of {{count}} task is done",
+      "doneOf_other": "{{done}} of {{count}} tasks are done",
+      "formulaLabel": "Done ÷ total × 100:",
+      "formula": "{{done}} ÷ {{total}} × 100 = {{percent}}",
+      "formulaEmpty": "no tasks yet → 0%",
+      "actual": "Actual",
+      "expected": "Expected by today",
+      "barLabel": "Actual progress {{actual}}, expected by today {{expected}}",
+      "pace": {
+        "onPace": "Right on schedule",
+        "ahead": "{{count}} pts ahead of schedule",
+        "slightlyBehind": "{{count}} pts behind schedule",
+        "behind": "{{count}} pts behind schedule"
+      }
+    },
+    "timeline": {
+      "title": "Deadline",
+      "daysLeft_one": "day until the deadline",
+      "daysLeft_other": "days until the deadline",
+      "daysOverdue_one": "day past the deadline",
+      "daysOverdue_other": "days past the deadline",
+      "dueToday": "days left — the deadline is today",
+      "start": "Start",
+      "deadline": "Deadline",
+      "elapsed": "{{percent}} of the timeline has passed"
+    },
+    "chart": {
+      "title": "Completed per day",
+      "subtitle": "Last 14 days",
+      "date": "Date",
+      "completed": "Completed tasks",
+      "tooltip_one": "{{count}} task completed",
+      "tooltip_other": "{{count}} tasks completed",
+      "summary_one": "{{count}} task completed in the last 14 days. Best day: {{date}} ({{max}}).",
+      "summary_other": "{{count}} tasks completed in the last 14 days. Best day: {{date}} ({{max}}).",
+      "summaryEmpty": "No tasks were completed in the last 14 days.",
+      "empty": "Nothing completed in the last 14 days yet"
+    },
+    "priority": {
+      "title": "Open tasks by priority",
+      "subtitle_one": "{{count}} task still open",
+      "subtitle_other": "{{count}} tasks still open",
+      "empty": "No open tasks — everything is done"
+    },
+    "members": {
+      "title": "Progress by member",
+      "subtitle": "Done tasks out of the tasks assigned to each person",
+      "you": "(you)",
+      "doneOf": "{{done}} / {{total}}",
+      "noTasks": "No tasks",
+      "barLabel": "Progress of {{name}}",
+      "overdue_one": "{{count}} overdue task",
+      "overdue_other": "{{count}} overdue tasks"
+    },
+    "upcoming": {
+      "title": "Upcoming deadlines",
+      "subtitle": "Open tasks, soonest first",
+      "overdue": "Overdue:",
+      "empty": "No deadlines ahead",
+      "emptyText": "Open tasks with a deadline will show up here."
+    },
+    "empty": {
+      "title": "This project has no tasks yet",
+      "textManager": "Progress is 0% until there is something to do. Add the first task yourself, or describe the project and let AI draft a plan.",
+      "textMember": "Progress is 0% for now. Tasks appear here as soon as the project manager adds them.",
+      "create": "Create the first task",
+      "planWithAi": "Plan with AI",
+      "openBoard": "Open the board"
+    }
+  }
+}

@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { canSee, MAIN_NAV, routes } from '@/app/navigation';
 import { SEARCH_MIN_LENGTH, useSearch } from '@/api/search';
+import { openUserProfile, UserProfileHost } from '@/components/people/UserProfileDialog';
 import { Avatar } from '@/components/ui/Avatar';
 import { StatusBadge } from '@/components/ui/Badge';
 import { Kbd } from '@/components/ui/Kbd';
@@ -27,6 +28,8 @@ interface Item {
   id: string;
   group: 'navigation' | 'projects' | 'tasks' | 'users' | 'more';
   to: string;
+  /** Runs instead of navigating to `to` (e.g. user results open the profile dialog). */
+  onSelect?: () => void;
   node: ReactNode;
 }
 
@@ -135,6 +138,7 @@ export function CommandPalette() {
         id: `u-${u.id}`,
         group: 'users',
         to: routes.search(u.username),
+        onSelect: () => openUserProfile(u),
         node: (
           <>
             <Avatar user={u} size="sm" />
@@ -176,6 +180,11 @@ export function CommandPalette() {
     close();
     navigate(to);
   };
+  const select = (item: Item) => {
+    if (!item.onSelect) return go(item.to);
+    close();
+    item.onSelect();
+  };
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'ArrowDown') {
@@ -193,7 +202,7 @@ export function CommandPalette() {
     } else if (e.key === 'Enter') {
       e.preventDefault();
       const item = items[activeIndex];
-      if (item) go(item.to);
+      if (item) select(item);
       else if (term.length >= SEARCH_MIN_LENGTH) go(routes.search(term));
     }
   };
@@ -203,6 +212,7 @@ export function CommandPalette() {
   let lastGroup: Item['group'] | null = null;
 
   return (
+    <>
     <RD.Root
       open={open}
       onOpenChange={(next) => {
@@ -317,7 +327,7 @@ export function CommandPalette() {
                     aria-selected={index === activeIndex}
                     data-index={index}
                     onPointerMove={() => index !== activeIndex && setActive(index)}
-                    onClick={() => go(item.to)}
+                    onClick={() => select(item)}
                     className={cn(
                       'text-ink flex min-h-10 cursor-pointer items-center gap-3 rounded-md px-2.5 py-1.5 text-sm pointer-coarse:min-h-12',
                       index === activeIndex && 'bg-hover',
@@ -354,5 +364,7 @@ export function CommandPalette() {
         </RD.Content>
       </RD.Portal>
     </RD.Root>
+    <UserProfileHost />
+    </>
   );
 }

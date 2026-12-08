@@ -85,7 +85,7 @@ export function Sheet({
             {children}
           </div>
           {footer && (
-            <div className="safe-bottom border-line flex flex-col-reverse gap-2 border-t px-5 py-3.5 sm:flex-row sm:justify-end">
+            <div className="border-line flex flex-col-reverse gap-2 border-t px-5 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:flex-row sm:justify-end">
               {footer}
             </div>
           )}

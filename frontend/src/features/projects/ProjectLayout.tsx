@@ -20,8 +20,12 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { LoadingRegion, Skeleton, SkeletonCards } from '@/components/ui/Skeleton';
 import { NavTab, NavTabs } from '@/components/ui/Tabs';
 import { QueryErrorPage } from '@/features/errors/ErrorPages';
+import { cn } from '@/lib/cn';
+import { useMediaQuery } from '@/lib/hooks';
 import { useRealtimeEvent } from '@/realtime';
 import { hasRole, useCurrentUser } from '@/stores/auth';
+import { ProjectActionsMenu } from './components/ProjectActionsMenu';
+import { locallyDeletedProjects } from './lib';
 
 const TAB_ICONS: Record<ProjectTab, LucideIcon> = {
   overview: LayoutDashboard,
@@ -53,10 +57,13 @@ export default function ProjectLayout() {
   const { projectId } = useParams<{ projectId: string }>();
   const query = useProject(projectId);
   const user = useCurrentUser();
+  const wide = useMediaQuery('(min-width: 640px)');
 
   // Someone deleted the project while it is open → leave the workspace.
   useRealtimeEvent('project.deleted', ({ project_id }) => {
     if (project_id !== projectId) return;
+    // Deleted from this tab: the delete dialog already said so and navigates away itself.
+    if (locallyDeletedProjects.has(project_id)) return;
     toast.info(t('nav:project.deleted'));
     navigate(routes.projects, { replace: true });
   });
@@ -83,11 +90,28 @@ export default function ProjectLayout() {
     canManage: project.my_role === 'manager' || hasRole(user, 'admin'),
   };
 
+  // On phones PageHeader stacks actions under the title; a lone "⋯" row wastes space there,
+  // so the menu is pinned next to the title instead.
+  const menu = context.canManage && (
+    <ProjectActionsMenu
+      project={project}
+      size="md"
+      variant={wide ? 'secondary' : 'ghost'}
+      onDeleted={() => navigate(routes.projects, { replace: true })}
+    />
+  );
+
   return (
-    <Page width="full">
+    <Page width="full" className="relative">
+      {!wide && menu && <div className="absolute top-12 right-3 z-10">{menu}</div>}
       <PageHeader
         className="mb-4 sm:mb-5"
-        title={project.name}
+        title={
+          // Phones: leave room for the actions button pinned to the top-right corner.
+          <span className={cn('block break-words', context.canManage && 'max-sm:pr-11')}>
+            {project.name}
+          </span>
+        }
         documentTitle={project.name}
         back={{ to: routes.projects, label: t('nav:projects') }}
         leading={
@@ -97,7 +121,14 @@ export default function ProjectLayout() {
             style={{ backgroundColor: project.color }}
           />
         }
-        actions={project.status === 'archived' && <Badge>{t('nav:project.archived')}</Badge>}
+        actions={
+          (project.status === 'archived' || (context.canManage && wide)) && (
+            <>
+              {project.status === 'archived' && <Badge>{t('nav:project.archived')}</Badge>}
+              {wide && menu}
+            </>
+          )
+        }
       >
         <NavTabs label={t('nav:project.tabs')} className="-mx-4 px-4 sm:mx-0 sm:px-0">
           {PROJECT_TABS.map((tab) => {

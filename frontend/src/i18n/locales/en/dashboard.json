@@ -1,0 +1,83 @@
+{
+  "greeting": {
+    "morning": "Good morning, {{name}}",
+    "afternoon": "Good afternoon, {{name}}",
+    "evening": "Good evening, {{name}}",
+    "night": "Working late, {{name}}?"
+  },
+  "summary": {
+    "label": "My work",
+    "open": "Open tasks",
+    "dueWeek": "Due this week",
+    "overdue": "Overdue",
+    "doneWeek": "Done this week",
+    "inProgress_one": "{{count}} in progress",
+    "inProgress_other": "{{count}} in progress",
+    "dueToday_one": "{{count}} due today",
+    "dueToday_other": "{{count}} due today",
+    "overdueHint": "Needs your attention",
+    "overdueNone": "Nothing is late",
+    "doneWeekHint": "In the last 7 days"
+  },
+  "tasks": {
+    "title": "My tasks",
+    "empty": {
+      "title": "You're all caught up",
+      "text": "No open tasks are assigned to you. New ones will show up here."
+    },
+    "more_one": "Show {{count}} more task",
+    "more_other": "Show {{count}} more tasks"
+  },
+  "groups": {
+    "overdue": "Overdue",
+    "today": "Today",
+    "week": "This week",
+    "later": "Later"
+  },
+  "projects": {
+    "title": "My projects",
+    "empty": {
+      "title": "No active projects",
+      "text": "Create a project to plan work and track progress.",
+      "action": "Go to projects"
+    },
+    "progressLabel": "Progress of {{name}}",
+    "noTasks": "No tasks yet",
+    "tasksDone": "{{done}} of {{total}} tasks done"
+  },
+  "invitations": {
+    "title": "Team invitations"
+  },
+  "deadlines": {
+    "title": "Upcoming deadlines",
+    "project": "Project deadline",
+    "empty": {
+      "title": "No upcoming deadlines",
+      "text": "Deadlines of your tasks and projects will appear here."
+    }
+  },
+  "onboarding": {
+    "title": "Welcome to DreamTeam, {{name}}",
+    "text": "Three steps and your team is up and running: a project, its tasks, and the people who do them.",
+    "steps": {
+      "project": {
+        "title": "Create a project",
+        "text": "Give it a name, a start date and a deadline. It gets a board, files and a chat.",
+        "action": "Create a project"
+      },
+      "tasks": {
+        "title": "Add tasks",
+        "text": "Break the work down on the board, set priorities and deadlines — or let AI draft the plan from a short brief."
+      },
+      "team": {
+        "title": "Invite teammates",
+        "text": "Put people into a team and assign it to the project. Everyone gets access in one go.",
+        "action": "Create a team"
+      }
+    },
+    "ai": {
+      "action": "Plan with AI",
+      "text": "Short on time? Describe the project in a few sentences and the AI planner will propose tasks, deadlines and assignees for you to review."
+    }
+  }
+}

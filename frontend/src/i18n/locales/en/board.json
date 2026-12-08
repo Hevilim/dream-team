@@ -1,0 +1,147 @@
+{
+  "newTask": "New task",
+  "view": {
+    "label": "View",
+    "board": "Board",
+    "list": "List"
+  },
+  "columns": {
+    "label": "Columns",
+    "empty": "No tasks",
+    "noMatches": "No tasks match the filters",
+    "dropHere": "Drop here"
+  },
+  "filters": {
+    "label": "Filters",
+    "search": "Search tasks",
+    "assignee": "Assignee",
+    "mine": "Only mine",
+    "overdue": "Overdue",
+    "clear": "Clear",
+    "result": "{{shown}} of {{total}}"
+  },
+  "members": {
+    "search": "Find a member",
+    "empty": "Nobody found",
+    "you": "(you)"
+  },
+  "quickAdd": {
+    "open": "Add a task to “{{column}}”",
+    "label": "New task title in “{{column}}”",
+    "placeholder": "Task title",
+    "hint": "Enter to add · Esc to close"
+  },
+  "card": {
+    "menu": "Actions for “{{title}}”",
+    "open": "Open task",
+    "moveTo": "Move to",
+    "current": "now",
+    "locked": "Only the assignee or a project manager can move this task.",
+    "overdue": "Overdue:"
+  },
+  "dnd": {
+    "roleDescription": "draggable task",
+    "instructions": "Press Space to pick the task up. Use the arrow keys to move it within or between columns, Space to drop it, Escape to cancel. Press Enter to open the task.",
+    "picked": "Picked up “{{title}}”.",
+    "over": "“{{title}}” is over the column “{{column}}”.",
+    "dropped": "“{{title}}” dropped in the column “{{column}}”.",
+    "cancelled": "Moving “{{title}}” was cancelled."
+  },
+  "list": {
+    "label": "Tasks",
+    "sortBy": "Sort by",
+    "sortByOption": "Sort: {{column}}",
+    "sortAsc": "Sort by {{column}}, ascending",
+    "sortDesc": "Sort by {{column}}, descending",
+    "asc": "Ascending",
+    "desc": "Descending",
+    "empty": {
+      "title": "No tasks match the filters",
+      "text": "Try removing a filter or searching for something else."
+    }
+  },
+  "empty": {
+    "title": "The board is empty",
+    "textManager": "Add the first task, or describe the project and let AI propose a plan you can edit.",
+    "textMember": "Tasks appear here as soon as the project manager adds them.",
+    "create": "Create the first task",
+    "planWithAi": "Plan with AI"
+  },
+  "create": {
+    "title": "New task",
+    "text": "In the project “{{project}}”",
+    "titlePlaceholder": "What needs to be done?",
+    "submit": "Create task"
+  },
+  "task": {
+    "heading": "Task",
+    "title": "Title",
+    "description": "Description",
+    "descriptionPlaceholder": "Details, links, acceptance criteria…",
+    "addDescription": "Add a description",
+    "editDescription": "Edit description",
+    "noDescription": "No description.",
+    "properties": "Task properties",
+    "assignee": "Assignee",
+    "deadline": "Deadline",
+    "deadlineHint": "Project deadline: {{date}}",
+    "clearDeadline": "Remove the deadline",
+    "createdBy": "Created by",
+    "createdAt": "Created",
+    "completedAt": "Completed",
+    "copyLink": "Copy link to the task",
+    "linkCopied": "Link copied",
+    "linkCopyFailed": "Couldn't copy the link",
+    "deletedElsewhere": "This task was just deleted by someone else",
+    "access": {
+      "assignee": "This task is assigned to you: you can change its status. Other fields are edited by the project manager.",
+      "readonly": "View only. The status can be changed by the assignee or a project manager."
+    },
+    "tabs": {
+      "activity": "Activity"
+    },
+    "activity": {
+      "created": "{{name}} created the task",
+      "updated": "Last change",
+      "completed": "Marked as done"
+    },
+    "delete": {
+      "action": "Delete task",
+      "title": "Delete this task?",
+      "text": "“{{title}}” will be removed for everyone. This can't be undone.",
+      "confirm": "Delete task"
+    },
+    "discard": {
+      "title": "Discard unsaved changes?",
+      "text": "The description you were editing hasn't been saved.",
+      "confirm": "Discard"
+    },
+    "notFound": {
+      "title": "Task not found",
+      "text": "It may have been deleted, or you no longer have access to it.",
+      "action": "Back to the board"
+    }
+  },
+  "ai": {
+    "button": "Draft with AI",
+    "drafting": "Drafting…",
+    "hint": "AI writes a description, suggests a priority and a checklist from the title",
+    "needsTitle": "Enter a title first — AI drafts from it",
+    "disabled": "AI is switched off on this server",
+    "resultTitle": "AI draft",
+    "checklist": "Suggested checklist",
+    "checklistHeading": "Checklist:",
+    "keepChecklist": "Add the checklist to the description",
+    "apply": "Use this draft",
+    "applyToTask": "Review and edit",
+    "discard": "Discard",
+    "priorityNote": "Saving also sets the priority to",
+    "limitTitle": "Daily AI limit reached",
+    "failedTitle": "The draft didn't work out"
+  },
+  "toast": {
+    "created": "Task created",
+    "saved": "Changes saved",
+    "deleted": "Task deleted"
+  }
+}

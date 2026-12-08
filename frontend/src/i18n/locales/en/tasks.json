@@ -1,0 +1,51 @@
+{
+  "description": "Everything assigned to you, across all projects.",
+  "filters": {
+    "label": "Filters",
+    "allStatuses": "All statuses",
+    "allPriorities": "All priorities",
+    "allProjects": "All projects",
+    "project": "Project",
+    "reset": "Reset filters"
+  },
+  "groupBy": {
+    "label": "Group by",
+    "status": "Status",
+    "project": "Project",
+    "deadline": "Deadline"
+  },
+  "columns": {
+    "task": "Task",
+    "project": "Project",
+    "deadline": "Deadline"
+  },
+  "groups": {
+    "overdue": "Overdue",
+    "today": "Today",
+    "week": "This week",
+    "later": "Later",
+    "none": "No deadline",
+    "completed": "Completed"
+  },
+  "empty": {
+    "none": {
+      "title": "Nothing is assigned to you yet",
+      "text": "When a project manager assigns you a task, it will appear here with its deadline and priority.",
+      "action": "Open projects"
+    },
+    "filtered": {
+      "title": "No tasks match these filters",
+      "text": "Try a different combination or reset the filters."
+    },
+    "status": {
+      "not_done": "No tasks waiting to be started",
+      "in_progress": "Nothing in progress right now",
+      "done": "No completed tasks yet"
+    }
+  },
+  "statusToast": {
+    "not_done": "Moved back to “Not done”",
+    "in_progress": "Marked as in progress",
+    "done": "Marked as done"
+  }
+}

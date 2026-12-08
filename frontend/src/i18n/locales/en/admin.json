@@ -1,0 +1,357 @@
+{
+  "copyFailed": "Couldn't copy. Select the text and copy it manually.",
+  "clearFilters": "Clear filters",
+  "clearSearch": "Clear search",
+  "actionsColumn": "Actions",
+  "overview": {
+    "totals": "Platform totals",
+    "users": "Users",
+    "activeUsers": "Active users",
+    "inactiveHint_one": "{{count}} deactivated",
+    "inactiveHint_other": "{{count}} deactivated",
+    "newUsers": "New users",
+    "newUsersHint": "in the last 7 days",
+    "projects": "Active projects",
+    "archivedHint_one": "{{count}} archived",
+    "archivedHint_other": "{{count}} archived",
+    "teams": "Teams",
+    "tasks": "Tasks",
+    "tasksDoneHint": "{{percent}} done",
+    "messages": "Messages",
+    "files": "Files",
+    "storageHint": "{{size}} stored",
+    "tasksByStatus": "Tasks by status",
+    "signups": "Sign-ups per day",
+    "last14days": "Last 14 days",
+    "signupsChartLabel": "Sign-ups per day over the last 14 days",
+    "signupsCount_one": "{{count}} sign-up",
+    "signupsCount_other": "{{count}} sign-ups",
+    "activity": "Activity per day",
+    "activityChartLabel": "Logged events per day over the last 14 days",
+    "eventsCount_one": "{{count}} event",
+    "eventsCount_other": "{{count}} events",
+    "security": "Security",
+    "last24h": "Last 24 hours",
+    "needsReview": "Needs review",
+    "allClear": "All clear",
+    "failedLogins_one": "failed login",
+    "failedLogins_other": "failed logins",
+    "events24h_one": "{{formatted}} event logged in total",
+    "events24h_other": "{{formatted}} events logged in total",
+    "reviewFailedLogins": "Review failed logins",
+    "ai": "AI usage",
+    "aiHint": "Requests to the assistant and what they cost",
+    "aiRequestsToday": "Requests today",
+    "aiCostToday": "Cost today",
+    "aiCostTotal": "Total cost",
+    "usersByRole": "Users by role",
+    "recent": "Recent activity",
+    "openLog": "Open the log",
+    "recentEmpty": "Nothing logged yet",
+    "recentEmptyText": "Sign-ins, changes and admin actions will appear here."
+  },
+  "users": {
+    "columns": {
+      "user": "User",
+      "status": "Status",
+      "lastLogin": "Last login",
+      "created": "Created"
+    },
+    "status": {
+      "active": "Active",
+      "inactive": "Deactivated"
+    },
+    "neverLoggedIn": "Never",
+    "searchPlaceholder": "Name, username or email",
+    "filters": {
+      "anyRole": "Any role",
+      "anyStatus": "Any status"
+    },
+    "fields": {
+      "fullName": "Full name",
+      "username": "Username",
+      "email": "Email",
+      "password": "Password"
+    },
+    "roleEffect": {
+      "member": "Creates projects and teams and manages the ones they own. No access to the portfolio or the admin section.",
+      "manager": "Everything a member can do, plus the Portfolio: an overview across the projects they manage.",
+      "admin": "Full access: every project and team, all users, the activity log and this admin section."
+    },
+    "create": {
+      "open": "New user",
+      "title": "New user",
+      "text": "The account is active right away. Pass the password to the user yourself.",
+      "submit": "Create user",
+      "done": "{{name}} was created",
+      "passwordHint": "At least 8 characters with a letter and a digit. The user can change it in Settings.",
+      "generate": "Generate a password"
+    },
+    "edit": {
+      "title": "Edit user",
+      "done": "User updated"
+    },
+    "role": {
+      "title": "Change role of {{name}}",
+      "text": "The new role applies immediately, on the user's next request.",
+      "submit": "Change role",
+      "done": "{{name}} is now: {{role}}",
+      "current": "Current role",
+      "adminWarning": "An administrator can see and change everything, including other accounts. Grant this role only to people who run the platform."
+    },
+    "deactivate": {
+      "title": "Deactivate {{name}}?",
+      "text": "They are signed out on every device and can't log in until the account is activated again. Their projects, tasks and messages stay as they are.",
+      "submit": "Deactivate",
+      "done": "{{name}} was deactivated"
+    },
+    "activate": {
+      "title": "Activate {{name}}?",
+      "text": "They will be able to log in again with their existing password.",
+      "submit": "Activate",
+      "done": "{{name}} was activated"
+    },
+    "reset": {
+      "title": "Reset password of {{name}}?",
+      "text": "The current password stops working and the user is signed out on every device. You get a temporary password to pass on.",
+      "submit": "Reset password",
+      "resultTitle": "Temporary password",
+      "resultText": "Pass it to {{name}} over a channel you trust.",
+      "close": "I've saved it",
+      "copied": "Password copied",
+      "warning": "This is the only time the password is shown. Once you close this window it can't be retrieved — only reset again. Ask the user to change it after logging in."
+    },
+    "delete": {
+      "title": "Delete {{name}}?",
+      "text": "The account is removed permanently. This can't be undone.",
+      "transfer": "Projects they own are transferred to you, so the teams working on them lose nothing.",
+      "sessions": "They are signed out everywhere and can no longer log in.",
+      "demo": "This is a demo account: its whole sandbox workspace is deleted with it.",
+      "typeToConfirm": "Type <b>{{username}}</b> to confirm",
+      "submit": "Delete user",
+      "done": "{{name}} was deleted"
+    },
+    "empty": {
+      "title": "No users yet",
+      "text": "Create the first account to get started.",
+      "filteredTitle": "No users match",
+      "filteredText": "Try another search or remove a filter."
+    },
+    "menu": "Actions for {{name}}",
+    "actions": {
+      "edit": "Edit details",
+      "role": "Change role",
+      "reset": "Reset password",
+      "deactivate": "Deactivate",
+      "activate": "Activate",
+      "delete": "Delete user"
+    },
+    "self": {
+      "tooltip": "You can't do this to your own account",
+      "note": "This is your account. Its role, status and password can't be changed here, and it can't be deleted — change your password in Settings."
+    }
+  },
+  "projects": {
+    "columns": {
+      "project": "Project",
+      "owner": "Owner",
+      "members": "Members",
+      "progress": "Progress",
+      "deadline": "Deadline"
+    },
+    "progressLabel": "Progress of {{name}}",
+    "doneOfTotal": "{{done}}/{{total}}",
+    "status": {
+      "active": "Active",
+      "archived": "Archived"
+    },
+    "menu": "Actions for {{name}}",
+    "actions": {
+      "open": "Open workspace",
+      "edit": "Edit project",
+      "delete": "Delete project"
+    },
+    "searchPlaceholder": "Search projects by name",
+    "total_one": "{{count}} project",
+    "total_other": "{{count}} projects",
+    "fields": {
+      "name": "Name",
+      "description": "Description",
+      "startDate": "Start date",
+      "deadline": "Deadline"
+    },
+    "edit": {
+      "title": "Edit project",
+      "text": "Owned by {{owner}}. Members see the changes right away.",
+      "done": "Project updated",
+      "statusHint": "An archived project stays readable but drops out of active lists and the portfolio."
+    },
+    "delete": {
+      "title": "Delete this project?",
+      "text": "“{{name}}”, owned by {{owner}}, is removed for all its members. This can't be undone.",
+      "cascade_one": "Its {{count}} task, all files and the chat history are deleted with it.",
+      "cascade_other": "Its {{count}} tasks, all files and the chat history are deleted with it.",
+      "typeToConfirm": "Type <b>{{name}}</b> to confirm",
+      "submit": "Delete project",
+      "done": "“{{name}}” was deleted"
+    },
+    "empty": {
+      "title": "No projects yet",
+      "text": "Projects created by users will appear here.",
+      "filteredTitle": "No projects match",
+      "filteredText": "Nothing found for “{{q}}”. Check the spelling or try another name."
+    }
+  },
+  "logs": {
+    "appendOnly": "The log is append-only: entries can't be edited or deleted, by anyone.",
+    "noUser": "No account",
+    "none": "—",
+    "result": {
+      "success": "Success",
+      "failure": "Failure"
+    },
+    "columns": {
+      "timestamp": "Timestamp",
+      "user": "User",
+      "action": "Action",
+      "details": "Details",
+      "result": "Result",
+      "ip": "IP address",
+      "entity": "Entity"
+    },
+    "entity": {
+      "user": "User",
+      "project": "Project",
+      "team": "Team",
+      "task": "Task",
+      "file": "File",
+      "invitation": "Invitation",
+      "session": "Session"
+    },
+    "filters": {
+      "label": "Log filters",
+      "search": "Search in details",
+      "user": "User",
+      "anyUser": "Any user",
+      "selectedUser": "Selected user",
+      "clearUser": "Remove the user filter",
+      "userSearch": "Find a user",
+      "userNone": "No users found",
+      "action": "Action type",
+      "anyAction": "Any action",
+      "anyResult": "Any result",
+      "from": "From date",
+      "to": "To date",
+      "fromShort": "From",
+      "toShort": "To"
+    },
+    "export": {
+      "all": "Export CSV",
+      "filtered": "Export filtered CSV",
+      "done": "The CSV file was downloaded"
+    },
+    "detail": {
+      "failureNote": "This action failed or was refused. Repeated failures from one account or address deserve a closer look.",
+      "filterUser": "Show only this user",
+      "filterAction": "Show only this action",
+      "copyIp": "Copy IP address",
+      "copyId": "Copy ID",
+      "userId": "User ID",
+      "entryId": "Entry ID"
+    },
+    "empty": {
+      "title": "The log is empty",
+      "text": "Sign-ins, changes and admin actions are recorded here as they happen.",
+      "filteredTitle": "No entries match",
+      "filteredText": "Widen the date range or remove a filter."
+    }
+  },
+  "resets": {
+    "intro": "Users who asked to reset their password. Copy the one-time link and pass it to the user — it works once and expires on its own.",
+    "refresh": "Refresh",
+    "columns": {
+      "user": "User",
+      "requested": "Requested",
+      "expires": "Expires",
+      "link": "Reset link"
+    },
+    "expired": "Expired",
+    "copy": "Copy link",
+    "copyFor": "Copy the reset link for {{name}}",
+    "copied": "Reset link copied",
+    "empty": {
+      "title": "No pending requests",
+      "text": "When someone uses “Forgot password”, their request appears here until it is used or expires."
+    }
+  },
+  "actionGroups": {
+    "auth": "Authentication",
+    "user": "Profile",
+    "admin": "Administration",
+    "project": "Projects",
+    "team": "Teams",
+    "task": "Tasks",
+    "file": "Files",
+    "ai": "AI",
+    "access": "Access control",
+    "other": "Other"
+  },
+  "actions": {
+    "auth": {
+      "register": "Registration",
+      "login": "Login",
+      "login_failed": "Failed login",
+      "logout": "Logout",
+      "password_changed": "Password changed",
+      "password_reset_requested": "Password reset requested",
+      "password_reset": "Password reset by link",
+      "session_revoked": "Session revoked"
+    },
+    "user": {
+      "profile_updated": "Profile updated"
+    },
+    "admin": {
+      "user_created": "User created by admin",
+      "user_updated": "User edited by admin",
+      "user_role_changed": "Role changed",
+      "user_deactivated": "User deactivated",
+      "user_activated": "User activated",
+      "user_deleted": "User deleted",
+      "password_reset": "Password reset by admin"
+    },
+    "project": {
+      "created": "Project created",
+      "updated": "Project updated",
+      "deleted": "Project deleted",
+      "member_added": "Project member added",
+      "member_removed": "Project member removed",
+      "team_assigned": "Team assigned to project",
+      "team_unassigned": "Team unassigned from project"
+    },
+    "team": {
+      "created": "Team created",
+      "updated": "Team updated",
+      "deleted": "Team deleted",
+      "invitation_sent": "Invitation sent",
+      "invitation_accepted": "Invitation accepted",
+      "invitation_rejected": "Invitation declined",
+      "member_removed": "Team member removed"
+    },
+    "task": {
+      "created": "Task created",
+      "updated": "Task updated",
+      "status_changed": "Task status changed",
+      "deleted": "Task deleted"
+    },
+    "file": {
+      "uploaded": "File uploaded",
+      "deleted": "File deleted"
+    },
+    "ai": {
+      "request": "AI request"
+    },
+    "access": {
+      "denied": "Access denied"
+    }
+  }
+}

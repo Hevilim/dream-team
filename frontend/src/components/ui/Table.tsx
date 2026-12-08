@@ -30,6 +30,8 @@ export interface TableProps<T> {
   /** Accessible name of the table. */
   label: string;
   className?: string;
+  /** Extra classes per row (desktop row and mobile card), e.g. to tint failed entries. */
+  rowClassName?: (row: T) => string | undefined;
 }
 
 /**
@@ -46,6 +48,7 @@ export function Table<T>({
   empty,
   label,
   className,
+  rowClassName,
 }: TableProps<T>) {
   if (!loading && rows && rows.length === 0 && empty) return <>{empty}</>;
 
@@ -111,6 +114,7 @@ export function Table<T>({
                     className={cn(
                       'border-line border-b transition-colors duration-150 last:border-0',
                       onRowClick && 'hover:bg-subtle focus-visible:bg-subtle cursor-pointer',
+                      rowClassName?.(row),
                     )}
                   >
                     {columns.map((col) => (
@@ -148,6 +152,7 @@ export function Table<T>({
                 className={cn(
                   'border-line bg-surface rounded-xl border p-4',
                   onRowClick && 'active:bg-subtle cursor-pointer',
+                  rowClassName?.(row),
                 )}
               >
                 <div className="flex items-start justify-between gap-3">

@@ -1,0 +1,97 @@
+{
+  "avatar": {
+    "badType": "Choose a PNG, JPG or WebP image.",
+    "unreadable": "This image couldn't be opened. Try another file.",
+    "removeConfirm": {
+      "title": "Remove your profile photo?",
+      "text": "Your initials will be shown instead."
+    },
+    "removed": "Photo removed",
+    "updated": "Photo updated",
+    "change": "Change photo",
+    "upload": "Upload photo",
+    "remove": "Remove",
+    "hint": "PNG, JPG or WebP. You can crop the photo before it is saved.",
+    "crop": {
+      "title": "Crop your photo",
+      "text": "Drag the photo to reposition it and use the slider to zoom.",
+      "save": "Save photo",
+      "area": "Crop area. Use the arrow keys to move the photo, plus and minus to zoom.",
+      "zoom": "Zoom"
+    }
+  },
+  "profile": {
+    "since": "With DreamTeam since {{date}}",
+    "saved": "Profile updated",
+    "phoneInvalid": "Use digits, spaces, brackets and dashes, for example +7 700 000 00 00.",
+    "title": "Personal details",
+    "text": "Your name, username and bio are visible to other people in DreamTeam.",
+    "usernameHint": "3–30 characters: letters, digits, dots and underscores.",
+    "demoEmail": "The email of a demo account can't be changed.",
+    "phoneHint": "Stored encrypted and not shown to other users.",
+    "bioHint": "A couple of lines about you: group, role, interests.",
+    "discard": "Discard changes"
+  },
+  "fields": {
+    "full_name": "Full name",
+    "username": "Username",
+    "email": "Email",
+    "phone": "Phone",
+    "bio": "About me",
+    "current_password": "Current password",
+    "new_password": "New password",
+    "confirm": "Repeat new password"
+  },
+  "password": {
+    "title": "Password",
+    "text": "After the change you stay signed in here, and every other device is logged out.",
+    "changed": "Password changed. Other devices were logged out.",
+    "demo": {
+      "title": "Not available in the demo",
+      "text": "Demo accounts have no password — you entered with one click. Create a regular account to set a password."
+    },
+    "rules": {
+      "title": "Password requirements",
+      "length": "8 characters or more",
+      "letter": "A letter",
+      "digit": "A digit",
+      "met": "(met)",
+      "unmet": "(not met)"
+    },
+    "strength": {
+      "label": "Strength:",
+      "0": "too weak",
+      "1": "fair",
+      "2": "good",
+      "3": "strong"
+    },
+    "submit": "Change password"
+  },
+  "sessions": {
+    "title": "Active sessions",
+    "text": "Devices and browsers where you're signed in right now.",
+    "device": "{{browser}} on {{os}}",
+    "unknownDevice": "Unknown device",
+    "revokeConfirm": {
+      "title": "Log out this device?",
+      "text": "{{device}} will be signed out and will need the password to get back in."
+    },
+    "revoke": "Log out",
+    "revoked": "The device was logged out",
+    "revokeAllConfirm": {
+      "title": "Log out of all other devices?",
+      "text_one": "{{count}} other session will be ended. You stay signed in here.",
+      "text_other": "{{count}} other sessions will be ended. You stay signed in here.",
+      "confirm": "Log out others"
+    },
+    "revokedAll": "All other devices were logged out",
+    "current": "This device",
+    "activeNow": "Active now",
+    "lastUsed": "Active {{time}}",
+    "signedIn": "Signed in {{date}}",
+    "onlyThis": "You're signed in only on this device.",
+    "othersCount_one": "{{count}} other active session.",
+    "othersCount_other": "{{count}} other active sessions.",
+    "revokeAll": "Log out of all other devices"
+  }
+}

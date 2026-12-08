@@ -1,0 +1,74 @@
+{
+  "searchPlaceholder": "Search files",
+  "summary": "{{files}} · {{size}}",
+  "rowMeta": "{{size}} · {{name}} · {{when}}",
+  "columns": {
+    "name": "Name",
+    "size": "Size",
+    "uploader": "Uploaded by",
+    "uploaded": "Uploaded"
+  },
+  "sort": {
+    "label": "Sort files",
+    "newest": "Newest first",
+    "oldest": "Oldest first",
+    "name": "By name",
+    "size": "Largest first"
+  },
+  "drop": {
+    "title": "Drag files here to upload",
+    "active": "Drop the files to upload them",
+    "choose": "Choose files",
+    "limit": "Up to 25 MB per file.",
+    "allowedLink": "Allowed file types",
+    "allowedTitle": "Allowed file types",
+    "allowedText": "Documents, spreadsheets, presentations, images, archives, source code, audio and video:"
+  },
+  "empty": {
+    "title": "No files yet",
+    "text": "Keep the brief, drafts and final documents next to the tasks. Drag files here or choose them from your device."
+  },
+  "noResults": {
+    "title": "Nothing found",
+    "text": "No files match “{{query}}”.",
+    "clear": "Clear search"
+  },
+  "upload": {
+    "title": "Uploads",
+    "queued": "Waiting…",
+    "progress": "{{percent}}% of {{size}}",
+    "progressLabel": "Uploading {{name}}",
+    "done": "Uploaded",
+    "failed": "Upload failed. Try again.",
+    "networkError": "Connection lost. Check your internet and try again.",
+    "tooLarge": "Too large ({{size}}). The limit is 25 MB.",
+    "typeNotAllowed": ".{{ext}} files can't be uploaded.",
+    "noExtension": "Files without an extension can't be uploaded.",
+    "cancel": "Cancel upload",
+    "dismiss": "Dismiss",
+    "clearProblems": "Clear errors",
+    "uploaded_one": "{{count}} file uploaded",
+    "uploaded_other": "{{count}} files uploaded"
+  },
+  "actions": {
+    "preview": "Preview",
+    "more": "Actions for {{name}}",
+    "deleteHint": "Only the uploader or a project manager can delete this file"
+  },
+  "delete": {
+    "title": "Delete this file?",
+    "text": "“{{name}}” will be removed for everyone in the project. This can't be undone.",
+    "done": "File deleted"
+  },
+  "live": {
+    "uploaded": "{{name}} uploaded {{file}}"
+  },
+  "preview": {
+    "meta": "{{size}} · uploaded by {{name}}",
+    "position": "{{current}} of {{total}}",
+    "previous": "Previous file",
+    "next": "Next file",
+    "pdfMobile": "PDF preview opens in your device's viewer.",
+    "openInViewer": "Open PDF"
+  }
+}

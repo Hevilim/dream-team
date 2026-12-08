@@ -1,0 +1,111 @@
+{
+  "title": "Members",
+  "subtitleManager": "Everyone who can open this project — added directly or through an assigned team.",
+  "subtitleReadOnly": "Everyone who can open this project. Only project managers can change this list.",
+  "searchPlaceholder": "Search members",
+  "noResults": "No members match “{{query}}”",
+  "clearSearch": "Clear search",
+  "online": "online",
+  "actionsFor": "Actions for {{name}}",
+  "columns": {
+    "member": "Member",
+    "access": "Access",
+    "joined": "Joined",
+    "actions": "Actions"
+  },
+  "source": {
+    "direct": "Added directly",
+    "team": "Team · {{team}}",
+    "teamHint": "Has access because the team is assigned to this project"
+  },
+  "role": {
+    "change": "Project role of {{name}}",
+    "teamHint": "Access through the team “{{team}}” always has the Member role. Add the person directly to give them another role.",
+    "changed": {
+      "manager": "{{name}} is now a project manager",
+      "member": "{{name}} is now a member"
+    }
+  },
+  "add": {
+    "button": "Add member",
+    "title": "Add a member",
+    "description": "Find a person by name or username. They get access to the board, files and chat right away.",
+    "searchPlaceholder": "Name or username",
+    "results": "Search results",
+    "hintTitle": "Who are you looking for?",
+    "hint": "Type at least 2 characters of a name or username.",
+    "hintDemo": "In the demo you can add the sample teammates — try “Aigerim” or “Nurlan”.",
+    "noResults": "No one found for “{{query}}”",
+    "noResultsText": "Check the spelling. The person needs a DreamTeam account first.",
+    "alreadyMember": "Already a member",
+    "viaTeam": "Via {{team}}",
+    "roleLabel": "Role in the project",
+    "roleMemberHint": "Works on assigned tasks, uploads files and chats.",
+    "roleManagerHint": "Also manages tasks, members and project settings.",
+    "submit": "Add to project",
+    "submitNamed": "Add {{name}}",
+    "done": "{{name}} was added to the project"
+  },
+  "direct": {
+    "asMember": "Add directly as a member",
+    "asManager": "Add directly as a manager",
+    "done": "{{name}} is now a direct member"
+  },
+  "remove": {
+    "action": "Remove from project",
+    "title": "Remove {{name}} from the project?",
+    "text": "They lose access to the board, files and chat — unless they are also in an assigned team.",
+    "tasks_one": "Their {{count}} open task in this project becomes unassigned.",
+    "tasks_other": "Their {{count}} open tasks in this project become unassigned.",
+    "noTasks": "They have no open tasks in this project.",
+    "confirm": "Remove",
+    "done": "{{name}} was removed from the project"
+  },
+  "leave": {
+    "action": "Leave project",
+    "title": "Leave this project?",
+    "text": "You lose access to the board, files and chat — unless you are also in an assigned team. A manager can add you back.",
+    "confirm": "Leave",
+    "done": "You left “{{project}}”",
+    "tasks_one": "Your {{count}} open task in this project becomes unassigned.",
+    "tasks_other": "Your {{count}} open tasks in this project become unassigned.",
+    "noTasks": "You have no open tasks in this project."
+  },
+  "teams": {
+    "title": "Assigned teams",
+    "subtitle": "Every member of an assigned team can open the project with the Member role.",
+    "empty": {
+      "title": "No teams assigned",
+      "text": "Project managers can give a whole team access at once.",
+      "textManager": "Assign a team to give all of its members access at once, instead of adding people one by one."
+    },
+    "assign": {
+      "button": "Assign team",
+      "title": "Assign a team",
+      "description": "Pick one of your teams. You can only assign teams you belong to.",
+      "noTeams": "You aren't in any team yet",
+      "allAssigned": "All your teams are already assigned",
+      "noTeamsText": "Create a team or accept an invitation, then come back here.",
+      "goToTeams": "Go to teams",
+      "effect_one": "{{count}} team member gets access to this project with the Member role.",
+      "effect_other": "All {{count}} team members get access to this project with the Member role.",
+      "submit": "Assign team",
+      "done": "Team “{{team}}” now has access to the project"
+    },
+    "unassign": {
+      "action": "Unassign team {{team}}",
+      "title": "Unassign “{{team}}”?",
+      "text_one": "{{count}} person has access only through this team. They lose access to the project and their tasks here become unassigned. Directly added members keep access.",
+      "text_other": "{{count}} people have access only through this team. They lose access to the project and their tasks here become unassigned. Directly added members keep access.",
+      "textNone": "Nobody depends on this team for access right now, so no one loses access.",
+      "confirm": "Unassign",
+      "done": "Team “{{team}}” no longer has access"
+    }
+  },
+  "errors": {
+    "already_member": "This person is already a direct member of the project.",
+    "already_assigned": "This team is already assigned to the project.",
+    "last_manager": "A project needs at least one manager. Make someone else a manager first.",
+    "demo_restricted": "In the demo you can only add the sample teammates. Create an account to invite real people."
+  }
+}

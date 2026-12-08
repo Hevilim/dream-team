@@ -11,7 +11,8 @@
   "minChars": "Type at least 2 characters",
   "noResults": {
     "title": "Nothing found for “{{query}}”",
-    "text": "Check the spelling or try a different word. Only projects and tasks you have access to are searched."
+    "text": "Check the spelling or try a different word. Only projects and tasks you have access to are searched.",
+    "withFilters": "Check the spelling, or clear the task filters — they narrow the results."
   },
   "failed": "Search failed. Try again.",
   "seeAll": "All results for “{{query}}”",
@@ -19,6 +20,50 @@
   "hints": {
     "navigate": "to navigate",
     "select": "to open",
-    "close": "to close"
+    "close": "to close",
+    "focus": "to focus search"
+  },
+  "idle": {
+    "title": "Search your workspace",
+    "text": "Type at least 2 characters — or pick a filter to browse tasks without a query."
+  },
+  "noFiltered": {
+    "title": "No tasks match these filters",
+    "text": "Loosen the filters or clear them."
+  },
+  "needQuery": {
+    "title": "Type something to search here",
+    "text": "Filters apply to tasks only. Projects and people are found by name."
+  },
+  "emptyTab": {
+    "projects": "No projects for “{{query}}”",
+    "tasks": "No tasks for “{{query}}”",
+    "users": "No people for “{{query}}”",
+    "text": "There are matches in other sections.",
+    "showAll": "Show all results"
+  },
+  "filters": {
+    "label": "Task filters",
+    "reset": "Clear filters",
+    "anyStatus": "Any status",
+    "anyPriority": "Any priority",
+    "anyProject": "Any project",
+    "project": "Project",
+    "mine": "Only my tasks"
+  },
+  "showAll": "Show all {{count}}",
+  "limited": "Showing the first {{count}} tasks. Refine the query or add filters to narrow them down.",
+  "tabs": {
+    "label": "Result types",
+    "all": "All"
+  },
+  "resultCount_one": "{{count}} result",
+  "resultCount_other": "{{count}} results",
+  "profile": {
+    "title": "Profile",
+    "bio": "About",
+    "noBio": "No bio yet.",
+    "joined": "With DreamTeam since {{date}}",
+    "view": "View profile"
   }
 }
