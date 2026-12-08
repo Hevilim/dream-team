@@ -52,7 +52,15 @@ class RealtimeHub(ABC):
         """Queue ``event`` for every connection of the given users. Never blocks, never raises."""
 
     @abstractmethod
+    def send_to_all(self, event: dict) -> None:
+        """Queue ``event`` for every open connection (system-wide announcements)."""
+
+    @abstractmethod
     def online_user_ids(self) -> set[uuid.UUID]: ...
+
+    @abstractmethod
+    def connection_count(self) -> int:
+        """Number of open WebSocket connections (browser tabs)."""
 
     @abstractmethod
     def close(self, connection: Connection, code: int) -> None:
@@ -110,8 +118,16 @@ class InMemoryHub(RealtimeHub):
         for connection in targets:
             self._enqueue(connection, event)
 
+    def send_to_all(self, event: dict) -> None:
+        for connections in list(self._by_user.values()):
+            for connection in list(connections):
+                self._enqueue(connection, event)
+
     def online_user_ids(self) -> set[uuid.UUID]:
         return set(self._by_user)
+
+    def connection_count(self) -> int:
+        return sum(len(connections) for connections in self._by_user.values())
 
     def close_session(self, session_id: uuid.UUID) -> None:
         for connections in list(self._by_user.values()):
