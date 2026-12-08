@@ -1,0 +1,52 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="base.css">
+<style>
+svg { position: absolute; inset: 0; }
+.t { position: absolute; width: 268px; border: 2.5px solid var(--line); border-radius: 12px; background: rgba(20,4,48,.86); overflow: hidden; }
+.t h4 { background: var(--y); color: #2a0845; font-size: 21px; font-weight: 700; padding: 5px 12px; }
+.t div { display: flex; justify-content: space-between; gap: 8px; font-size: 16.5px; font-weight: 500; padding: 2.5px 12px; color: #fff; }
+.t div b { color: var(--y); font-weight: 700; font-size: 14.5px; white-space: nowrap; }
+.t div:last-child { padding-bottom: 7px; }
+.note { position: absolute; right: 70px; bottom: 26px; font-size: 18px; color: #d9c8ff; font-weight: 500; text-align: right; line-height: 1.35; }
+.rel { stroke: #e9dcff; stroke-width: 2.2; fill: none; }
+.lbl { fill: #d9c8ff; font: 600 15px 'Tomorrow'; }
+</style>
+<svg id="s" viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg"></svg>
+<div id="boxes"></div>
+<div class="note">PK - primary key, FK - foreign key. Every id is a UUID.<br>Core tables are shown; the full schema has 46 tables.<br>activity_logs keeps user_id without FK, so the log survives account deletion.</div>
+<script>
+const T={
+ teams:{x:60,y:262,f:[['id','PK'],['name'],['description'],['created_by_id','FK users']]},
+ team_members:{x:440,y:262,f:[['team_id','PK, FK teams'],['user_id','PK, FK users'],['role'],['joined_at']]},
+ users:{x:826,y:250,f:[['id','PK'],['email'],['username'],['password_hash'],['role'],['language'],['is_active']]},
+ notifications:{x:1212,y:262,f:[['id','PK'],['user_id','FK users'],['type'],['data'],['read_at']]},
+ activity_logs:{x:1592,y:262,f:[['id','PK'],['user_id'],['action'],['description'],['result'],['timestamp']]},
+ project_teams:{x:60,y:548,f:[['project_id','PK, FK projects'],['team_id','PK, FK teams'],['assigned_at']]},
+ projects:{x:440,y:520,f:[['id','PK'],['name'],['start_date'],['deadline'],['status'],['owner_id','FK users']]},
+ project_members:{x:826,y:548,f:[['project_id','PK, FK projects'],['user_id','PK, FK users'],['role']]},
+ files:{x:1212,y:530,f:[['id','PK'],['project_id','FK projects'],['uploader_id','FK users'],['filename'],['size']]},
+ task_comments:{x:60,y:800,f:[['id','PK'],['task_id','FK tasks'],['author_id','FK users'],['body']]},
+ tasks:{x:440,y:780,f:[['id','PK'],['project_id','FK projects'],['assignee_id','FK users'],['title'],['status'],['priority'],['deadline']]},
+ messages:{x:826,y:800,f:[['id','PK'],['project_id','FK projects'],['sender_id','FK users'],['body'],['created_at']]},
+};
+const W=268, bx=document.getElementById('boxes');
+for(const n in T){const t=T[n], d=document.createElement('div'); d.className='t'; d.style.left=t.x+'px'; d.style.top=t.y+'px';
+ d.innerHTML='<h4>'+n+'</h4>'+t.f.map(f=>'<div><span>'+f[0]+'</span>'+(f[1]?'<b>'+f[1]+'</b>':'')+'</div>').join(''); bx.appendChild(d); t.el=d;}
+const NS='http://www.w3.org/2000/svg', s=document.getElementById('s');
+const el=(n,a,t)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(t)e.textContent=t;s.appendChild(e);return e};
+function box(n){const t=T[n],h=t.el.offsetHeight;return {l:t.x,r:t.x+W,t:t.y,b:t.y+h,cx:t.x+W/2,cy:t.y+h/2};}
+// one ("1") side first, many ("N") side second
+const rel=[['teams','team_members','h'],['users','team_members','h'],['users','notifications','h'],['teams','project_teams','v'],['projects','project_teams','h'],
+ ['projects','project_members','h'],['users','project_members','v'],['projects','tasks','v'],['tasks','task_comments','h'],['projects','messages','d'],['projects','files','far']];
+for(const [one,many,k] of rel){const a=box(one),b=box(many);let x1,y1,x2,y2,d;
+ if(k==='h'){const right=b.cx>a.cx; x1=right?a.r:a.l; x2=right?b.l:b.r; y1=y2=Math.max(a.t,b.t)+52; d=`M${x1} ${y1}H${x2}`;}
+ else if(k==='v'){const down=b.cy>a.cy; x1=x2=a.cx; y1=down?a.b:a.t; y2=down?b.t:b.b; d=`M${x1} ${y1}V${y2}`;}
+ else if(k==='d'){x1=a.r-30;y1=a.b;x2=b.l+40;y2=b.t; const my=(y1+y2)/2; d=`M${x1} ${y1}V${my}H${x2}V${y2}`;}
+ else {x1=a.r;y1=a.b-22;x2=b.l;y2=b.t+120; d=`M${x1} ${y1}H${b.l-44}V${y2}H${x2}`;}
+ el('path',{class:'rel',d});
+ const dx=Math.sign(x2-x1), dy=Math.sign(y2-y1);
+ if(k==='h'){el('text',{class:'lbl',x:x1+(dx>0?8:-18),y:y1-8},'1');el('text',{class:'lbl',x:x2+(dx>0?-20:8),y:y2-8},'N');}
+ else if(k==='v'){el('text',{class:'lbl',x:x1+8,y:y1+(dy>0?18:-8)},'1');el('text',{class:'lbl',x:x2+8,y:y2+(dy>0?-8:18)},'N');}
+ else if(k==='d'){el('text',{class:'lbl',x:x1+8,y:y1+18},'1');el('text',{class:'lbl',x:x2+8,y:y2-8},'N');}
+ else {el('text',{class:'lbl',x:x1+8,y:y1-8},'1');el('text',{class:'lbl',x:x2-20,y:y2-8},'N');}
+}
+</script>

@@ -1,0 +1,35 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="base.css">
+<style>
+svg { position: absolute; inset: 0; }
+.uc { fill: rgba(20,4,48,.72); stroke: #f5df6b; stroke-width: 2.5; }
+.uct { fill: #fff; font: 600 21px 'Tomorrow'; text-anchor: middle; dominant-baseline: central; }
+.line { stroke: #e9dcff; stroke-width: 2; opacity: .85; }
+.actor { stroke: #ffe94a; stroke-width: 4; fill: none; stroke-linecap: round; }
+.an { fill: #ffe94a; font: 700 27px 'Tomorrow'; text-anchor: middle; }
+.as { fill: #d9c8ff; font: 500 17px 'Tomorrow'; text-anchor: middle; }
+.sys { fill: rgba(20,4,48,.35); stroke: #f5df6b; stroke-width: 3; stroke-dasharray: 10 8; }
+.syst { fill: #ffe94a; font: 700 26px 'Tomorrow'; }
+.gen { stroke: #ffe94a; stroke-width: 2.5; fill: none; stroke-dasharray: 7 6; }
+</style>
+<svg id="s" viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg"></svg>
+<script>
+const NS='http://www.w3.org/2000/svg', s=document.getElementById('s');
+const el=(n,a,t)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(t)e.textContent=t;s.appendChild(e);return e};
+el('rect',{class:'sys',x:400,y:262,width:1120,height:790,rx:26});
+el('text',{class:'syst',x:424,y:300},'DreamTeam platform');
+const RX=205, RY=27;
+const L=[['guest','Register an account'],['guest','Log in'],['guest','Choose language: EN / RU / KZ'],
+ ['member','Create projects and teams'],['member','Move own tasks on the Kanban board'],['member','Upload and download files'],
+ ['member','Chat with the team'],['member','Search projects, tasks, users'],['member','Receive notifications'],['member','Ask the AI assistant']];
+const R=[['pm','Create, assign and edit tasks'],['pm','Invite members, assign teams'],['pm','Monitor the progress dashboard'],['pm','Plan tasks with AI'],
+ ['pm','Edit and delete own projects'],['admin','Manage users and roles'],['admin','Edit or delete any project'],['admin','View and filter activity logs'],['admin','See system statistics']];
+const A={guest:{x:190,y:390,n:'Guest'},member:{x:190,y:760,n:'Team Member'},pm:{x:1730,y:480,n:'Project Manager',sub:'can do everything a member can'},admin:{x:1730,y:850,n:'Administrator',sub:'full access'}};
+const lines=[], ovals=[];
+L.forEach((u,i)=>ovals.push({a:u[0],t:u[1],x:680,y:345+i*71,side:'L'}));
+R.forEach((u,i)=>ovals.push({a:u[0],t:u[1],x:1240,y:345+i*78,side:'R'}));
+for(const o of ovals){const a=A[o.a]; el('line',{class:'line',x1:a.x+(o.side==='L'?44:-44),y1:a.y,x2:o.x+(o.side==='L'?-RX:RX),y2:o.y});}
+for(const o of ovals){el('ellipse',{class:'uc',cx:o.x,cy:o.y,rx:RX,ry:RY});el('text',{class:'uct',x:o.x,y:o.y+1},o.t);}
+for(const k in A){const a=A[k],x=a.x,y=a.y;
+ el('circle',{class:'actor',cx:x,cy:y-52,r:17});el('path',{class:'actor',d:`M${x} ${y-35}V${y+18}M${x-30} ${y-14}H${x+30}M${x} ${y+18}L${x-24} ${y+56}M${x} ${y+18}L${x+24} ${y+56}`});
+ el('text',{class:'an',x:x,y:y+96},a.n); if(a.sub) el('text',{class:'as',x:x,y:y+122},a.sub);}
+</script>
