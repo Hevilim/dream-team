@@ -14,6 +14,7 @@ from app.core.uploads import MULTIPART_FILE_BODY, read_upload
 from app.models import User
 from app.schemas.users import PasswordChangeIn, UserOut, UserProfile, UserPublic, UserUpdateIn
 from app.services import activity, auth, storage
+from app.services import users as users_service
 from app.services.outbox import commit, get_outbox
 from app.services.text_search import contains, normalize_query
 
@@ -21,7 +22,8 @@ router = APIRouter(prefix="/users", tags=["Users"])
 
 
 @router.get("/me", response_model=UserOut, summary="Get my account", responses=UNAUTHORIZED)
-async def get_me(user: CurrentUser) -> User:
+async def get_me(user: CurrentUser, db: DB) -> User:
+    await users_service.attach_onboarding(db, [user])
     return user
 
 
@@ -58,6 +60,7 @@ async def update_me(payload: UserUpdateIn, user: CurrentUser, db: DB) -> User:
             entity_id=user.id,
         )
         await commit(db)
+    await users_service.attach_onboarding(db, [user])
     return user
 
 
@@ -81,6 +84,7 @@ async def upload_avatar(request: Request, user: CurrentUser, db: DB) -> User:
         get_outbox(db).files_to_delete.append(storage.avatar_path(user.avatar_file))
     user.avatar_file = new_name
     await commit(db)
+    await users_service.attach_onboarding(db, [user])
     return user
 
 
@@ -92,6 +96,7 @@ async def delete_avatar(user: CurrentUser, db: DB) -> User:
         get_outbox(db).files_to_delete.append(storage.avatar_path(user.avatar_file))
         user.avatar_file = None
         await commit(db)
+    await users_service.attach_onboarding(db, [user])
     return user
 
 
@@ -134,6 +139,7 @@ async def search_users(user: CurrentUser, db: DB, q: str = Query("", max_length=
             User.id != user.id,
             User.is_demo.is_(False),
             User.is_sample.is_(user.is_demo),
+            User.is_bot.is_(False),
             contains(query, User.username, User.full_name),
         )
         .order_by(User.username)

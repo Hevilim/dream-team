@@ -18,16 +18,29 @@ from cryptography.fernet import Fernet
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 _UPLOADS = tempfile.mkdtemp(prefix="dreamteam-test-uploads-")
 
+
+def _test_database_url() -> str:
+    """``TEST_DATABASE_URL`` from the environment or ``.env``; ``dreamteam_test`` by default."""
+    from dotenv import dotenv_values
+
+    return (
+        os.environ.get("TEST_DATABASE_URL")
+        or dotenv_values(BACKEND_DIR / ".env").get("TEST_DATABASE_URL")
+        or "postgresql+asyncpg://dreamteam:dreamteam@localhost:55432/dreamteam_test"
+    )
+
+
 os.environ.update(
     {
         "ENV": "test",
-        "DATABASE_URL": "postgresql+asyncpg://dreamteam:dreamteam@localhost:55432/dreamteam_test",
+        "DATABASE_URL": _test_database_url(),
         "DB_NULL_POOL": "true",
         "JOBS_ENABLED": "false",
         "ARGON2_TIME_COST": "1",
         "ARGON2_MEMORY_KIB": "8",
         "ARGON2_PARALLELISM": "1",
         "ANTHROPIC_API_KEY": "",
+        "VAPID_PRIVATE_KEY": "",
         "JWT_SECRET": "test-secret-test-secret-test-secret-test-secret",
         "ENCRYPTION_KEY": Fernet.generate_key().decode(),
         "UPLOAD_DIR": _UPLOADS,
@@ -51,6 +64,7 @@ from sqlalchemy import text  # noqa: E402
 from app.core.database import Base, SessionLocal, engine  # noqa: E402
 from app.core.rate_limit import limiter  # noqa: E402
 from app.main import app  # noqa: E402
+from tests.fakes import FakeMessages  # noqa: E402
 
 _TRUNCATE = "TRUNCATE {} RESTART IDENTITY CASCADE".format(
     ", ".join(t.name for t in Base.metadata.sorted_tables if t.name != "activity_logs")
@@ -101,3 +115,20 @@ async def db():
 @pytest.fixture
 def upload_dir() -> Path:
     return Path(_UPLOADS)
+
+
+@pytest.fixture
+def ai(monkeypatch) -> FakeMessages:
+    """Enable AI and route every SDK call to a fake."""
+    from types import SimpleNamespace
+
+    from app.ai import client as ai_client
+    from app.ai import service
+    from app.core.config import settings
+
+    fake = FakeMessages()
+    client = SimpleNamespace(messages=fake, beta=SimpleNamespace(messages=fake))
+    monkeypatch.setattr(settings, "anthropic_api_key", "test-key")
+    monkeypatch.setattr(service, "get_client", lambda: client)
+    monkeypatch.setattr(ai_client, "get_client", lambda: client)
+    return fake

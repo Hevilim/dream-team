@@ -355,7 +355,7 @@ function AiVisual() {
 function LanguagesVisual() {
   const { t } = useTranslation();
   return (
-    <VisualPanel>
+    <VisualPanel interactive>
       <p className="text-muted mb-3 text-[13px] font-medium">
         {t('landing:features.languages.try')}
       </p>
@@ -370,9 +370,21 @@ function LanguagesVisual() {
   );
 }
 
-function VisualPanel({ children, className }: { children: ReactNode; className?: string }) {
+function VisualPanel({
+  children,
+  className,
+  interactive,
+}: {
+  children: ReactNode;
+  className?: string;
+  /** The panel holds real controls (language buttons): keep it in the accessibility tree. */
+  interactive?: boolean;
+}) {
   return (
-    <div className={cn('border-line bg-canvas rounded-xl border p-4 sm:p-5', className)} aria-hidden>
+    <div
+      className={cn('border-line bg-canvas rounded-xl border p-4 sm:p-5', className)}
+      aria-hidden={interactive ? undefined : true}
+    >
       {children}
     </div>
   );

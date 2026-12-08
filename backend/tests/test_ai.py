@@ -1,10 +1,8 @@
 """AI endpoints with a fake Anthropic SDK: no network, no tokens spent."""
 
 import json
-from contextlib import asynccontextmanager
 from datetime import date, timedelta
 from decimal import Decimal
-from types import SimpleNamespace
 
 import anthropic
 import httpx2
@@ -24,70 +22,8 @@ from app.ai.pricing import TokenUsage, cost_usd
 from app.core.config import settings
 from app.models import AiUsage
 from tests import utils
+from tests.fakes import fake_usage
 from tests.utils import API
-
-
-def fake_usage(input_tokens=1000, output_tokens=200, cache_read=0, cache_write=0):
-    return SimpleNamespace(
-        input_tokens=input_tokens,
-        output_tokens=output_tokens,
-        cache_read_input_tokens=cache_read,
-        cache_creation_input_tokens=cache_write,
-    )
-
-
-class FakeMessages:
-    """Stands in for ``client.messages`` / ``client.beta.messages``."""
-
-    def __init__(self) -> None:
-        self.calls: list[dict] = []
-        self.outputs: dict[type, object] = {}
-        self.error: Exception | None = None
-        self.stop_reason = "end_turn"
-        self.chunks = ["Two tasks ", "are overdue."]
-        self.usage = fake_usage()
-
-    async def parse(self, **kwargs):
-        self.calls.append(kwargs)
-        if self.error:
-            raise self.error
-        return SimpleNamespace(
-            parsed_output=self.outputs.get(kwargs["output_format"]),
-            usage=self.usage,
-            stop_reason=self.stop_reason,
-            model=kwargs["model"],
-        )
-
-    def stream(self, **kwargs):
-        self.calls.append(kwargs)
-        fake = self
-
-        async def text_stream():
-            if fake.error:
-                raise fake.error
-            for chunk in fake.chunks:
-                yield chunk
-
-        async def get_final_message():
-            return SimpleNamespace(
-                usage=fake.usage, stop_reason=fake.stop_reason, model=kwargs["model"]
-            )
-
-        @asynccontextmanager
-        async def manager():
-            yield SimpleNamespace(text_stream=text_stream(), get_final_message=get_final_message)
-
-        return manager()
-
-
-@pytest.fixture
-def ai(monkeypatch) -> FakeMessages:
-    """Enable AI and route every SDK call to a fake."""
-    fake = FakeMessages()
-    client = SimpleNamespace(messages=fake, beta=SimpleNamespace(messages=fake))
-    monkeypatch.setattr(settings, "anthropic_api_key", "test-key")
-    monkeypatch.setattr(service, "get_client", lambda: client)
-    return fake
 
 
 def connection_error() -> anthropic.APIConnectionError:
@@ -426,15 +362,25 @@ async def test_chat_streams_sse_and_meters_usage(client, ai, db):
     assert response.headers["content-type"].startswith("text/event-stream")
     events = parse_sse(response.text)
     assert events[:2] == [("delta", {"text": "Two tasks "}), ("delta", {"text": "are overdue."})]
-    assert events[-1] == ("done", {"usage": {"input_tokens": 2050, "output_tokens": 100}})
+    # v2: `done` also names the stored conversation; `usage` is unchanged.
+    done = events[-1][1]
+    assert events[-1][0] == "done" and [name for name, _ in events].count("done") == 1
+    assert done["usage"] == {"input_tokens": 2050, "output_tokens": 100}
+    assert done["title"] == "What is overdue?" and done["conversation_id"]
 
     (call,) = ai.calls
     assert call["model"] == settings.ai_model_smart
     assert call["messages"] == [{"role": "user", "content": "What is overdue?"}]  # starts with user
-    instructions, snapshot = call["system"]
-    assert "Kazakh" in instructions["text"] and "read-only" in instructions["text"]
-    assert snapshot["cache_control"] == {"type": "ephemeral"}  # project snapshot is cached
-    assert "Robotics club" in snapshot["text"] and "Order the motors" in snapshot["text"]
+    # v2: the assistant has tools instead of a project snapshot. The stable instructions are
+    # cached; the short, volatile project header comes after the cache breakpoint.
+    instructions, header = call["system"]
+    assert instructions["cache_control"] == {"type": "ephemeral"}
+    assert "Kazakh" not in instructions["text"] and "Robotics club" not in instructions["text"]
+    assert "cache_control" not in header
+    assert "Kazakh" in header["text"] and "Robotics club" in header["text"]
+    assert "Order the motors" not in header["text"]  # looked up with list_tasks when needed
+    assert "tool_choice" not in call  # forced tool use is rejected by the model
+    assert {tool["name"] for tool in call["tools"]} >= {"list_tasks", "create_tasks"}
 
     (row,) = await usage_rows(db, owner.id)
     assert (row.feature, row.cache_read_tokens) == ("chat", 2000)
@@ -482,6 +428,49 @@ async def test_chat_validation_and_access(client, ai):
 
 
 # --- pricing -------------------------------------------------------------------------------------
+
+
+# --- house style: no em or en dashes in model output ---------------------------------------------
+
+
+async def test_model_output_is_normalised_centrally(client, ai):
+    owner = await utils.register(client)
+    project = await utils.create_project(client, owner)
+    ai.outputs[TaskDraftOutput] = TaskDraftOutput(
+        description="Write it — carefully", priority="low", checklist=["Pages 1–3", "Review"]
+    )
+
+    drafted = await client.post(
+        f"{API}/ai/task-draft",
+        json={"project_id": project["id"], "title": "Write the guide"},
+        headers=owner.headers,
+    )
+
+    assert drafted.json() == {
+        "description": "Write it - carefully",
+        "priority": "low",
+        "checklist": ["Pages 1-3", "Review"],
+    }
+    assert "em dashes" in ai.calls[0]["system"]  # every prompt carries the rule
+
+    ai.text = "Monday — Friday, 9–5"
+    text = await service.generate_text(
+        user=utils_user(owner),
+        project_id=None,
+        feature="chat",
+        model=settings.ai_model_fast,
+        system="s",
+        messages=[{"role": "user", "content": "hi"}],
+        max_tokens=100,
+    )
+    assert text == "Monday - Friday, 9-5"
+
+
+def utils_user(account):
+    """A stand-in for the ORM user that ``record`` needs (id and username)."""
+    from types import SimpleNamespace
+
+    return SimpleNamespace(id=account.id, username=account.user["username"])
 
 
 def test_cost_computation():

@@ -44,6 +44,8 @@ class Project(Base):
     owner_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("users.id", ondelete="RESTRICT"), index=True
     )
+    # Key of the built-in template the project was created from, if any.
+    template_key: Mapped[str | None] = mapped_column(String(40))
     created_at: Mapped[CreatedAt]
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, onupdate=utcnow, server_default=func.now()
@@ -82,3 +84,17 @@ class ProjectTeam(Base):
         ForeignKey("teams.id", ondelete="CASCADE"), primary_key=True, index=True
     )
     assigned_at: Mapped[CreatedAt]
+
+
+class ProjectStar(Base):
+    """A project the user marked as a favourite."""
+
+    __tablename__ = "project_stars"
+
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), primary_key=True
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+    created_at: Mapped[CreatedAt]

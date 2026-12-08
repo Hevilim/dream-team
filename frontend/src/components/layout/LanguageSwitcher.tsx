@@ -65,7 +65,8 @@ export function LanguageSwitcher({
     <DropdownMenu>
       <Tooltip content={t('common:language.change')}>
         <DropdownMenuTrigger
-          aria-label={`${t('common:language.change')}: ${current.label}`}
+          // The accessible name has to contain the visible text ("EN"): WCAG 2.5.3.
+          aria-label={`${t('common:language.change')}: ${current.label}${variant === 'full' ? '' : ` (${current.short})`}`}
           className={cn(
             'touch-target inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md px-2 text-[13px] font-medium transition-colors duration-150',
             onDark

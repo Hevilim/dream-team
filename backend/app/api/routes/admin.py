@@ -1,7 +1,12 @@
 """Administration: users, projects, statistics and the audit log (global admins only)."""
 
+import asyncio
 import csv
 import io
+import os
+import platform
+import shutil
+import time as clock
 import uuid
 from collections.abc import AsyncIterator
 from datetime import UTC, date, datetime, time, timedelta
@@ -9,17 +14,21 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query, Response, status
 from fastapi.responses import StreamingResponse
-from sqlalchemy import Select, delete, func, select, update
+from sqlalchemy import Select, delete, func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import DB, AdminUser, require_admin
 from app.api.responses import CONFLICT, PROTECTED
-from app.core.errors import forbidden, not_found
+from app.api.routes.announcements import is_active
+from app.core.config import APP_VERSION, settings
+from app.core.errors import forbidden, invalid_field, not_found
 from app.core.security import generate_temporary_password, hash_password
 from app.models import (
     ActivityLog,
     AiUsage,
+    Announcement,
     Message,
+    Note,
     PasswordResetToken,
     Project,
     ProjectFile,
@@ -30,27 +39,37 @@ from app.models import (
     User,
 )
 from app.models.base import utcnow
-from app.models.enums import LogResult, MemberRole, ProjectStatus, Role, TaskStatus
+from app.models.enums import LogResult, MemberRole, MessageKind, ProjectStatus, Role, TaskStatus
+from app.realtime import events
+from app.realtime.hub import hub
 from app.schemas.admin import (
     ActivityLogOut,
     ActivityStats,
     AdminStats,
     AdminUserCreateIn,
     AdminUserUpdateIn,
+    AiBudget,
     AiStats,
+    AiUsageDay,
+    AiUsageFeature,
+    AiUsageReport,
+    AiUsageUser,
     CountStat,
     FileStats,
     PasswordResetRequestOut,
     ProjectStats,
     RoleCounts,
+    SystemHealth,
     TaskStats,
     TemporaryPassword,
     UserStats,
 )
 from app.schemas.common import Page, RoleLiteral
+from app.schemas.platform import AnnouncementIn, AnnouncementOut
 from app.schemas.projects import DayCount, ProjectOut
 from app.schemas.users import UserOut, UserPublic
-from app.services import activity, auth, demo, mailer, projects, storage
+from app.services import activity, auth, demo, mailer, projects, storage, two_factor
+from app.services import users as users_service
 from app.services.outbox import commit, get_outbox
 from app.services.text_search import contains
 
@@ -60,6 +79,8 @@ router = APIRouter(
 
 STATS_DAYS = 14
 EXPORT_LIMIT = 50_000
+TOP_AI_USERS = 10
+_STARTED = clock.monotonic()
 
 # Every action the application writes (contract §3, "Activity log actions").
 KNOWN_ACTIONS = (
@@ -74,6 +95,14 @@ KNOWN_ACTIONS = (
     "team.invitation_rejected", "team.member_removed", "task.created", "task.updated",
     "task.status_changed", "task.deleted", "file.uploaded", "file.deleted", "ai.request",
     "access.denied",
+    # v2, platform track
+    "auth.2fa_enabled", "auth.2fa_disabled", "auth.2fa_failed", "admin.user_2fa_disabled",
+    "admin.announcement_created", "admin.announcement_deleted",
+    # v2, other tracks
+    "task.comment_added", "label.created", "label.updated", "label.deleted", "note.created",
+    "note.deleted", "meeting.created", "meeting.scheduled", "meeting.deleted",
+    "project.share_created", "project.share_revoked", "user.calendar_token_created",
+    "user.calendar_token_revoked", "ai.proposal_applied",
 )  # fmt: skip
 
 
@@ -124,7 +153,7 @@ async def get_stats(db: DB) -> AdminStats:
     now = utcnow()
     day_ago = now - timedelta(hours=24)
     today_start = datetime.combine(now.date(), time.min, tzinfo=UTC)
-    real_user = User.is_sample.is_(False)
+    real_user = User.is_sample.is_(False) & User.is_bot.is_(False)
 
     total_users, active_users, new_users = (
         await db.execute(
@@ -188,7 +217,14 @@ async def get_stats(db: DB) -> AdminStats:
             in_progress=task_counts.get(TaskStatus.IN_PROGRESS.value, 0),
             not_done=task_counts.get(TaskStatus.NOT_DONE.value, 0),
         ),
-        messages=CountStat(total=await db.scalar(select(func.count()).select_from(Message)) or 0),
+        messages=CountStat(
+            total=await db.scalar(
+                select(func.count())
+                .select_from(Message)
+                .where(Message.kind != MessageKind.SYSTEM.value)
+            )
+            or 0
+        ),
         files=FileStats(total=file_count, bytes=int(file_bytes)),
         activity=ActivityStats(
             events_24h=events_24h,
@@ -209,7 +245,8 @@ async def get_stats(db: DB) -> AdminStats:
 
 async def _get_user(db: AsyncSession, user_id: uuid.UUID) -> User:
     user = await db.get(User, user_id)
-    if user is None or user.is_sample:  # sample teammates are fixtures, not manageable accounts
+    # Sample teammates and the assistant bot are fixtures, not manageable accounts.
+    if user is None or user.is_sample or user.is_bot:
         raise not_found("User not found")
     return user
 
@@ -222,7 +259,7 @@ async def list_users(
     role: RoleLiteral | None = None,
     is_active: bool | None = None,
 ) -> Page[UserOut]:
-    statement = select(User).where(User.is_sample.is_(False))
+    statement = select(User).where(User.is_sample.is_(False), User.is_bot.is_(False))
     if q.strip():
         statement = statement.where(contains(q.strip(), User.username, User.email, User.full_name))
     if role:
@@ -230,6 +267,7 @@ async def list_users(
     if is_active is not None:
         statement = statement.where(User.is_active.is_(is_active))
     items, total = await paging.paginate(db, statement.order_by(User.created_at.desc(), User.id))
+    await users_service.attach_onboarding(db, items)
     return Page(items=items, total=total, page=paging.page, page_size=paging.page_size)
 
 
@@ -258,6 +296,7 @@ async def create_user(payload: AdminUserCreateIn, admin: AdminUser, db: DB) -> U
         entity_id=user.id,
     )
     await commit(db)
+    await users_service.attach_onboarding(db, [user])
     return user
 
 
@@ -316,6 +355,7 @@ async def update_user(
             "admin.user_updated", f"Account '{user.username}' updated: {', '.join(profile_changes)}"
         )
     await commit(db)
+    await users_service.attach_onboarding(db, [user])
     return user
 
 
@@ -396,6 +436,10 @@ async def delete_user(user_id: uuid.UUID, admin: AdminUser, db: DB) -> Response:
             .where(ProjectFile.uploader_id == user.id)
             .values(uploader_id=admin.id)
         )
+        await db.execute(update(Note).where(Note.author_id == user.id).values(author_id=admin.id))
+        await db.execute(
+            update(Note).where(Note.updated_by_id == user.id).values(updated_by_id=admin.id)
+        )
         await _hand_over_teams(db, user)
         outbox = get_outbox(db)
         if user.avatar_file:
@@ -437,6 +481,30 @@ async def reset_user_password(user_id: uuid.UUID, admin: AdminUser, db: DB) -> T
     )
     await commit(db)
     return TemporaryPassword(temporary_password=temporary)
+
+
+@router.post(
+    "/users/{user_id}/disable-2fa",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Switch off a user's two-factor authentication",
+    description="Rescue for a user who lost both the authenticator and the recovery codes. "
+    "Idempotent; the password and the sessions are left alone.",
+)
+async def disable_user_two_factor(user_id: uuid.UUID, admin: AdminUser, db: DB) -> Response:
+    user = await _get_user(db, user_id)
+    if user.totp_enabled or user.totp_secret:
+        two_factor.clear(user)
+        two_factor.clear_failures(user.id)
+        activity.log(
+            db,
+            "admin.user_2fa_disabled",
+            f"Two-factor authentication of '{user.username}' switched off",
+            user=admin,
+            entity_type="user",
+            entity_id=user.id,
+        )
+        await commit(db)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get(
@@ -603,3 +671,197 @@ async def export_logs(db: DB, filters: Annotated[LogFilters, Depends()]) -> Stre
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
+
+
+# --- AI usage (v2) -----------------------------------------------------------------------------
+
+
+def _usd(value) -> float:
+    return round(float(value or 0), 4)
+
+
+@router.get(
+    "/ai-usage",
+    response_model=AiUsageReport,
+    summary="AI requests and spend by day, feature and user",
+    description="Covers the last `days` days (UTC, today included). `by_day` has one entry per "
+    "day, also for days without requests.",
+)
+async def get_ai_usage(db: DB, days: int = Query(14, ge=1, le=90)) -> AiUsageReport:
+    today = utcnow().date()
+    first = today - timedelta(days=days - 1)
+    since = datetime.combine(first, time.min, tzinfo=UTC)
+    in_window = AiUsage.created_at >= since
+    requests, cost = func.count(), func.coalesce(func.sum(AiUsage.cost_usd), 0)
+
+    day = func.date(func.timezone("UTC", AiUsage.created_at))
+    per_day = {
+        found: (count, spent)
+        for found, count, spent in await db.execute(
+            select(day, requests, cost).where(in_window).group_by(day)
+        )
+    }
+    per_feature = await db.execute(
+        select(AiUsage.feature, requests, cost)
+        .where(in_window)
+        .group_by(AiUsage.feature)
+        .order_by(requests.desc(), AiUsage.feature)
+    )
+    per_user = await db.execute(
+        select(User, requests, cost)
+        .join(User, User.id == AiUsage.user_id)
+        .where(in_window)
+        .group_by(User.id)
+        .order_by(cost.desc(), requests.desc(), User.id)
+        .limit(TOP_AI_USERS)
+    )
+    spent_today = await db.scalar(
+        select(cost).where(AiUsage.created_at >= datetime.combine(today, time.min, tzinfo=UTC))
+    )
+    return AiUsageReport(
+        by_day=[
+            AiUsageDay(
+                date=current,
+                requests=per_day.get(current, (0, 0))[0],
+                cost_usd=_usd(per_day.get(current, (0, 0))[1]),
+            )
+            for current in (first + timedelta(days=offset) for offset in range(days))
+        ],
+        by_feature=[
+            AiUsageFeature(feature=feature, requests=count, cost_usd=_usd(spent))
+            for feature, count, spent in per_feature
+        ],
+        top_users=[
+            AiUsageUser(user=UserPublic.model_validate(user), requests=count, cost_usd=_usd(spent))
+            for user, count, spent in per_user
+        ],
+        budget=AiBudget(daily_usd=settings.ai_daily_budget_usd, spent_today_usd=_usd(spent_today)),
+    )
+
+
+# --- System health (v2) ------------------------------------------------------------------------
+
+
+def _last_backup_at() -> datetime | None:
+    """Modification time of the newest file in the backup directory, if there is one."""
+    if not settings.backup_dir:
+        return None
+    try:
+        with os.scandir(settings.backup_dir) as entries:
+            newest = max(
+                (entry.stat().st_mtime for entry in entries if entry.is_file()), default=None
+            )
+    except OSError:
+        return None
+    return datetime.fromtimestamp(newest, UTC) if newest is not None else None
+
+
+def _disk_free_gb() -> float:
+    try:
+        return round(shutil.disk_usage(settings.upload_dir).free / 1024**3, 2)
+    except OSError:
+        return 0.0
+
+
+@router.get("/health", response_model=SystemHealth, summary="State of the server")
+async def get_health(db: DB) -> SystemHealth:
+    started = clock.perf_counter()
+    await db.execute(text("SELECT 1"))
+    db_ms = round((clock.perf_counter() - started) * 1000, 2)
+    return SystemHealth(
+        uptime_seconds=int(clock.monotonic() - _STARTED),
+        version=APP_VERSION,
+        db_ms=db_ms,
+        ws_connections=hub.connection_count(),
+        online_users=len(hub.online_user_ids()),
+        disk_free_gb=await asyncio.to_thread(_disk_free_gb),
+        uploads_bytes=int(
+            await db.scalar(select(func.coalesce(func.sum(ProjectFile.size), 0))) or 0
+        ),
+        last_backup_at=await asyncio.to_thread(_last_backup_at),
+        python=platform.python_version(),
+        postgres=str(await db.scalar(text("SHOW server_version"))),
+    )
+
+
+# --- Announcements (v2) ------------------------------------------------------------------------
+
+
+@router.get(
+    "/announcements",
+    response_model=list[AnnouncementOut],
+    summary="All announcements, newest first",
+    description="Also the ones that are scheduled for later or already over.",
+)
+async def list_announcements(db: DB) -> list[Announcement]:
+    found = await db.scalars(
+        select(Announcement).order_by(Announcement.created_at.desc(), Announcement.id).limit(200)
+    )
+    return list(found)
+
+
+@router.post(
+    "/announcements",
+    response_model=AnnouncementOut,
+    status_code=status.HTTP_201_CREATED,
+    summary="Publish an announcement",
+    description="Shown to every user between `starts_at` and `ends_at` (a missing bound leaves "
+    "that side open). If it is active right away, all connected clients get `announcement.new`.",
+)
+async def create_announcement(payload: AnnouncementIn, admin: AdminUser, db: DB) -> Announcement:
+    if payload.starts_at and payload.ends_at and payload.ends_at <= payload.starts_at:
+        raise invalid_field("ends_at", "invalid_value", "The end must be after the start")
+    announcement = Announcement(
+        id=uuid.uuid4(),
+        title=payload.title,
+        body=payload.body,
+        level=payload.level.value,
+        starts_at=payload.starts_at,
+        ends_at=payload.ends_at,
+        created_by_id=admin.id,
+        created_at=utcnow(),
+    )
+    db.add(announcement)
+    activity.log(
+        db,
+        "admin.announcement_created",
+        f"Announcement '{announcement.title}' published",
+        user=admin,
+        entity_type="announcement",
+        entity_id=announcement.id,
+    )
+    await commit(db)
+    if is_active(announcement, utcnow()):
+        hub.send_to_all(
+            {
+                "type": "announcement.new",
+                "data": events.to_json(
+                    {"announcement": AnnouncementOut.model_validate(announcement)}
+                ),
+            }
+        )
+    return announcement
+
+
+@router.delete(
+    "/announcements/{announcement_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Delete an announcement",
+    description="Connected clients get `announcement.deleted` and drop the banner.",
+)
+async def delete_announcement(announcement_id: uuid.UUID, admin: AdminUser, db: DB) -> Response:
+    announcement = await db.get(Announcement, announcement_id)
+    if announcement is None:
+        raise not_found("Announcement not found")
+    await db.delete(announcement)
+    activity.log(
+        db,
+        "admin.announcement_deleted",
+        f"Announcement '{announcement.title}' deleted",
+        user=admin,
+        entity_type="announcement",
+        entity_id=announcement.id,
+    )
+    await commit(db)
+    hub.send_to_all({"type": "announcement.deleted", "data": {"id": str(announcement_id)}})
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

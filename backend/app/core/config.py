@@ -8,7 +8,7 @@ from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 API_PREFIX = "/api/v1"
-APP_VERSION = "1.0.0"
+APP_VERSION = "2.0.0"
 
 
 class Settings(BaseSettings):
@@ -59,6 +59,16 @@ class Settings(BaseSettings):
     admin_username: str = "admin"
     admin_password: str = ""
     showcase_password: str = ""
+
+    # Web push (VAPID). Without a private key one is generated on first use and kept in the DB.
+    vapid_private_key: str = ""
+    vapid_subject: str = "mailto:admin@dreamteam.local"
+    push_timeout_seconds: float = 5.0
+
+    # Directory with the nightly database backups (only read, for GET /admin/health).
+    backup_dir: str = ""
+
+    public_rate_limit_per_minute: int = 60
 
     smtp_host: str = ""
     smtp_port: int = 587

@@ -15,7 +15,7 @@ from app.core.errors import AppError
 from app.core.security import decode_access_token
 from app.models import User
 from app.models.base import utcnow
-from app.realtime import events
+from app.realtime import events, typing_relay
 from app.realtime.hub import CLOSE_UNAUTHORIZED, Connection, hub, run_writer
 
 router = APIRouter()
@@ -72,13 +72,18 @@ async def websocket_endpoint(websocket: WebSocket, token: str = Query("")) -> No
                 message = json.loads(raw)
             except ValueError:
                 continue
-            if isinstance(message, dict) and message.get("type") == "ping":
+            if not isinstance(message, dict):
+                continue
+            if message.get("type") == "ping":
                 with contextlib.suppress(asyncio.QueueFull):
                     connection.queue.put_nowait({"type": "pong"})
+            elif message.get("type") == "typing":
+                await typing_relay.handle_typing(connection, message)
     except (WebSocketDisconnect, RuntimeError):
         pass
     finally:
         hub.unregister(connection)
+        typing_relay.throttle.forget(connection)
         keep_alive.cancel()
         writer.cancel()
         with contextlib.suppress(asyncio.CancelledError, Exception):

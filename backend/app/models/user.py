@@ -3,7 +3,17 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Index, String, text
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    String,
+    text,
+)
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.config import API_PREFIX, settings
@@ -11,6 +21,9 @@ from app.core.crypto import EncryptedText
 from app.core.database import Base
 from app.models.base import CreatedAt, UUIDPk, in_values
 from app.models.enums import Language, Role, values
+
+ONBOARDING_STEPS = ("created_project", "created_task", "invited_member", "moved_task", "used_ai")
+ONBOARDING_DEFAULT = dict.fromkeys(ONBOARDING_STEPS, False)
 
 
 class User(Base):
@@ -52,8 +65,36 @@ class User(Base):
     is_demo: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     # Fake teammate shared by all demo sandboxes.
     is_sample: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    # The built-in assistant account ("dreamteam_ai"): author of AI and system chat messages.
+    is_bot: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     created_at: Mapped[CreatedAt]
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    # Two-factor authentication (TOTP). The secret is encrypted; recovery codes are SHA-256 hashes.
+    totp_secret: Mapped[str | None] = mapped_column(EncryptedText)
+    totp_enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    totp_recovery_codes: Mapped[list | None] = mapped_column(JSONB)
+    # Last accepted TOTP time step, so a code cannot be replayed inside its validity window.
+    totp_last_step: Mapped[int | None] = mapped_column(BigInteger)
+
+    # ``{notification_type: {"in_app": bool, "push": bool}}``; a missing key means both are on.
+    notification_prefs: Mapped[dict] = mapped_column(JSONB, default=dict, server_default="{}")
+    onboarding_dismissed: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="false"
+    )
+    # SHA-256 of the secret in the personal iCalendar feed URL (the URL itself is shown once).
+    calendar_token_hash: Mapped[str | None] = mapped_column(String(64), unique=True)
+
+    @property
+    def two_factor_enabled(self) -> bool:
+        return self.totp_enabled
+
+    @property
+    def onboarding(self) -> dict:
+        """Onboarding checklist; the computed part is attached by ``services.users``."""
+        state = dict(getattr(self, "_onboarding_state", None) or ONBOARDING_DEFAULT)
+        state["dismissed"] = bool(self.onboarding_dismissed)
+        return state
 
     @property
     def avatar_url(self) -> str | None:

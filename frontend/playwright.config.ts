@@ -6,6 +6,7 @@ import { defineConfig, devices } from '@playwright/test';
  *
  *   npm run e2e                      # all projects
  *   npm run e2e -- --project=mobile-chromium
+ *   npm run e2e:desktop              # desktop-chromium + the @cross flows in Firefox and WebKit
  *
  * A dev server is started on E2E_PORT (default 5181) unless one is already listening there;
  * set E2E_BASE_URL to test another deployment.
@@ -42,6 +43,24 @@ export default defineConfig({
       name: 'mobile-webkit',
       testMatch: /mobile\/.*\.spec\.ts/,
       use: { ...iPhone, browserName: 'webkit' },
+    },
+    // Desktop: everything in Chromium, the flows tagged @cross also in Firefox and WebKit (NFR-25).
+    {
+      name: 'desktop-chromium',
+      testMatch: /desktop\/.*\.spec\.ts/,
+      use: { browserName: 'chromium', viewport: { width: 1280, height: 720 } },
+    },
+    {
+      name: 'desktop-firefox',
+      testMatch: /desktop\/.*\.spec\.ts/,
+      grep: /@cross/,
+      use: { browserName: 'firefox', viewport: { width: 1280, height: 720 } },
+    },
+    {
+      name: 'desktop-webkit',
+      testMatch: /desktop\/.*\.spec\.ts/,
+      grep: /@cross/,
+      use: { browserName: 'webkit', viewport: { width: 1280, height: 720 } },
     },
   ],
   webServer: process.env.E2E_BASE_URL

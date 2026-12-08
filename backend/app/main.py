@@ -11,17 +11,34 @@ from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes import (
+    activity,
     admin,
     ai,
+    ai_assistant,
+    ai_extras,
+    announcements,
     auth,
+    calendar,
+    contribution,
+    exports,
     files,
+    gamification,
     health,
+    meetings,
     messages,
+    notes,
     notifications,
+    polls,
     projects,
+    public,
+    push,
     search,
+    stars,
+    task_extras,
     tasks,
     teams,
+    templates,
+    two_factor,
     users,
     ws,
 )
@@ -34,6 +51,7 @@ from app.core.middleware import (
     UnhandledErrorMiddleware,
 )
 from app.services import jobs, storage
+from app.services import push as push_service
 
 DESCRIPTION = """
 Backend of **DreamTeam**, a collaborative project-management platform for student teams.
@@ -59,7 +77,18 @@ TAGS = [
     {"name": "Projects", "description": "Projects, membership, team assignment and dashboards."},
     {"name": "Tasks", "description": "Tasks and the Kanban board."},
     {"name": "Files", "description": "Files shared inside a project."},
-    {"name": "Messages", "description": "Project chat."},
+    {"name": "Messages", "description": "Project chat: replies, reactions, pins, search."},
+    {"name": "Polls", "description": "Polls posted in the project chat."},
+    {"name": "Notes", "description": "Project notes (wiki)."},
+    {"name": "Meetings", "description": "Meeting time finder."},
+    {"name": "Calendar", "description": "My tasks, project deadlines and meetings by date."},
+    {"name": "Templates", "description": "Built-in project templates."},
+    {"name": "Activity", "description": "Human-facing activity feed of projects."},
+    {"name": "Contribution", "description": "Contribution analytics and supervisor share links."},
+    {"name": "Exports", "description": "CSV / PDF exports and the iCalendar feed."},
+    {"name": "Push", "description": "Web push subscriptions and notification preferences."},
+    {"name": "Announcements", "description": "System-wide announcements."},
+    {"name": "Public", "description": "Unauthenticated endpoints (share page, iCal feed)."},
     {"name": "Notifications", "description": "In-app notifications."},
     {"name": "Search", "description": "Global search with permission filtering."},
     {"name": "Portfolio", "description": "Cross-project overview for managers."},
@@ -79,6 +108,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         yield
     finally:
         await jobs.stop_background_jobs(background)
+        await push_service.drain()  # let web pushes that are already on their way finish
         await engine.dispose()
 
 
@@ -103,7 +133,7 @@ def create_app() -> FastAPI:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origin_list,
-        allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["Authorization", "Content-Type", "Accept", "Accept-Language"],
         expose_headers=["Content-Disposition", "Retry-After"],
         max_age=600,
@@ -116,16 +146,33 @@ def create_app() -> FastAPI:
     for module in (
         health,
         auth,
+        two_factor,
         users,
+        gamification,
         teams,
         projects,
+        stars,
+        templates,
         tasks,
+        task_extras,
+        calendar,
         files,
         messages,
+        polls,
+        notes,
+        meetings,
+        activity,
+        contribution,
+        exports,
         notifications,
+        push,
+        announcements,
         search,
         ai,
+        ai_assistant,
+        ai_extras,
         admin,
+        public,
         ws,
     ):
         api.include_router(module.router)

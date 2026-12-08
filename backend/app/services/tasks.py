@@ -1,17 +1,19 @@
 """Task operations with their side effects: notifications, audit records and live events."""
 
 import uuid
+from datetime import date
+from decimal import Decimal
 
 from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import forbidden, invalid_field
-from app.models import Task
+from app.models import Label, Subtask, Task, TaskEvent, User
 from app.models.base import utcnow
 from app.models.enums import TaskStatus
 from app.realtime import events
 from app.schemas.tasks import TaskCreateIn, TaskOut, TaskUpdateIn
-from app.services import access, activity
+from app.services import access, achievements, activity, feed, messages
 from app.services.access import ProjectAccess
 from app.services.notifications import notify, task_data
 
@@ -20,6 +22,60 @@ STATUS_ORDER = case(
     (Task.status == TaskStatus.IN_PROGRESS.value, 1),
     else_=2,
 )
+
+
+def record_event(
+    db: AsyncSession,
+    task_id: uuid.UUID,
+    actor: User | None,
+    event_type: str,
+    data: dict | None = None,
+) -> None:
+    """Append an entry to a task's history (``GET /tasks/{id}/events``)."""
+    db.add(
+        TaskEvent(
+            id=uuid.uuid4(),
+            task_id=task_id,
+            actor_id=actor.id if actor else None,
+            type=event_type,
+            data=events.to_json(data or {}),
+            created_at=utcnow(),
+        )
+    )
+
+
+def _history_value(value):
+    """JSON form of a field value stored in a history entry."""
+    if isinstance(value, Decimal):
+        return float(value)
+    return value.isoformat() if hasattr(value, "isoformat") else value
+
+
+def _hours(value: float | None) -> Decimal | None:
+    """An estimate as stored: one decimal place."""
+    return None if value is None else Decimal(str(round(value, 1)))
+
+
+def _ensure_dates_in_order(start_date: date | None, deadline: date | None) -> None:
+    if start_date is not None and deadline is not None and deadline < start_date:
+        raise invalid_field(
+            "deadline", "deadline_before_start", "Deadline cannot be before the start date"
+        )
+
+
+async def _project_labels(
+    db: AsyncSession, project_id: uuid.UUID, label_ids: set[uuid.UUID]
+) -> dict[uuid.UUID, Label]:
+    """The requested labels of a project (422 ``invalid_value`` if one is not in the project)."""
+    if not label_ids:
+        return {}
+    found = await db.scalars(
+        select(Label).where(Label.project_id == project_id, Label.id.in_(label_ids))
+    )
+    labels = {label.id: label for label in found}
+    if len(labels) != len(label_ids):
+        raise invalid_field("label_ids", "invalid_value", "A label does not belong to the project")
+    return labels
 
 
 async def reload_tasks(db: AsyncSession, task_ids: list[uuid.UUID]) -> list[Task]:
@@ -55,6 +111,11 @@ async def create_tasks(
     """Create one or many tasks atomically: either all of them exist afterwards or none."""
     project, actor = project_access.project, project_access.user
     await _ensure_assignable(db, project.id, {p.assignee_id for p in payloads if p.assignee_id})
+    labels = await _project_labels(
+        db, project.id, {label_id for p in payloads for label_id in p.label_ids}
+    )
+    for payload in payloads:
+        _ensure_dates_in_order(payload.start_date, payload.deadline)
 
     next_position: dict[str, int] = {}
     now = utcnow()
@@ -70,6 +131,9 @@ async def create_tasks(
             status=payload.status,
             priority=payload.priority,
             deadline=payload.deadline,
+            start_date=payload.start_date,
+            estimate_hours=_hours(payload.estimate_hours),
+            labels=[labels[label_id] for label_id in dict.fromkeys(payload.label_ids)],
             assignee_id=payload.assignee_id,
             created_by_id=actor.id,
             position=next_position[payload.status],
@@ -79,11 +143,21 @@ async def create_tasks(
         db.add(task)
         tasks.append(task)
     await db.flush()
+    for task, payload in zip(tasks, payloads, strict=True):
+        db.add_all(
+            Subtask(id=uuid.uuid4(), task_id=task.id, title=title, position=position)
+            for position, title in enumerate(payload.subtasks)
+        )
+    await db.flush()
     tasks = await reload_tasks(db, [task.id for task in tasks])
 
     audience = await access.project_member_ids(db, project.id)
     for task in tasks:
         notify(db, [task.assignee_id], "task_assigned", task_data(task, project), actor=actor)
+        record_event(db, task.id, actor, "created")
+        feed.add(
+            db, project.id, actor, "task_created", {"task_id": task.id, "task_title": task.title}
+        )
         activity.log(
             db,
             "task.created",
@@ -115,14 +189,25 @@ async def _after_change(
     changes: list[str],
     previous_assignee_id: uuid.UUID | None,
     old_status: str,
+    before: dict | None = None,
 ) -> Task:
-    """Reload the task, then send the notifications, audit records and live event for an edit."""
+    """Reload the task, then send the notifications, audit records and live event for an edit.
+
+    ``before`` holds the previous values of the changed fields (for the task history).
+    """
     project, actor = project_access.project, project_access.user
     await db.flush()
     (task,) = await reload_tasks(db, [task.id])
     data = task_data(task, project)
     status_changed = "status" in changes
     reassigned = "assignee_id" in changes
+    await _record_history(
+        db,
+        project_access,
+        task,
+        changes,
+        {"status": old_status, "assignee_id": previous_assignee_id, **(before or {})},
+    )
 
     if reassigned:
         notify(db, [task.assignee_id], "task_assigned", data, actor=actor)
@@ -133,7 +218,8 @@ async def _after_change(
             {**data, "changes": ["assignee_id"]},
             actor=actor,
         )
-    other_changes = [field for field in changes if field != "assignee_id"]
+    # Relabelling a task is not worth a notification.
+    other_changes = [field for field in changes if field not in ("assignee_id", "label_ids")]
     if other_changes and not reassigned:
         notify(
             db, [task.assignee_id], "task_updated", {**data, "changes": other_changes}, actor=actor
@@ -165,6 +251,62 @@ async def _after_change(
     return task
 
 
+_HISTORY_EVENTS = {
+    "priority": "priority_changed",
+    "deadline": "deadline_changed",
+    "start_date": "start_date_changed",
+    "estimate_hours": "estimate_changed",
+}
+
+
+async def _record_history(
+    db: AsyncSession, project_access: ProjectAccess, task: Task, changes: list[str], before: dict
+) -> None:
+    """Task history, project feed and chat line for an edit of ``changes``."""
+    project, actor = project_access.project, project_access.user
+    brief = {"task_id": task.id, "task_title": task.title}
+    for name in changes:
+        if name == "status":
+            record_event(
+                db, task.id, actor, "status_changed", {"from": before["status"], "to": task.status}
+            )
+            if task.status == TaskStatus.DONE:
+                feed.add(db, project.id, actor, "task_done", brief)
+                await messages.post_system_message(
+                    db, project.id, "task_done", user=feed.public_user(actor), **brief
+                )
+                await achievements.on_task_done(db, task.assignee_id)
+        elif name == "assignee_id":
+            previous = await db.get(User, before["assignee_id"]) if before["assignee_id"] else None
+            record_event(
+                db,
+                task.id,
+                actor,
+                "assigned",
+                {"from": feed.public_user(previous), "to": feed.public_user(task.assignee)},
+            )
+            feed.add(
+                db,
+                project.id,
+                actor,
+                "task_assigned",
+                {**brief, "assignee": feed.public_user(task.assignee)},
+            )
+        elif name in ("title", "description"):
+            record_event(db, task.id, actor, f"{name}_changed")
+        elif name in _HISTORY_EVENTS:
+            record_event(
+                db,
+                task.id,
+                actor,
+                _HISTORY_EVENTS[name],
+                {
+                    "from": _history_value(before.get(name)),
+                    "to": _history_value(getattr(task, name)),
+                },
+            )
+
+
 async def _ensure_can_change_status(project_access: ProjectAccess, task: Task) -> None:
     if not project_access.is_manager and task.assignee_id != project_access.user.id:
         await activity.deny(
@@ -190,16 +332,37 @@ async def update_task(
             task.id,
         )
         raise forbidden("Only a project manager can edit task details")
+    labels_sent = "label_ids" in fields
+    label_ids = set(fields.pop("label_ids", None) or [])  # ``null`` clears the labels
+    if "estimate_hours" in fields:
+        fields["estimate_hours"] = _hours(fields["estimate_hours"])
     for required in ("title", "description", "priority", "status"):
         if required in fields and fields[required] is None:
             raise invalid_field(required, "required")
 
     previous_assignee_id, old_status = task.assignee_id, task.status
     changes = [name for name, value in fields.items() if getattr(task, name) != value]
-    if not changes:
+    current_labels = {label.id: label for label in task.labels}
+    relabelled = labels_sent and label_ids != set(current_labels)
+    if not changes and not relabelled:
         return task
+    before = {name: getattr(task, name) for name in changes}
     if "assignee_id" in changes and fields["assignee_id"] is not None:
         await _ensure_assignable(db, task.project_id, {fields["assignee_id"]})
+    if "start_date" in changes or "deadline" in changes:
+        _ensure_dates_in_order(
+            fields.get("start_date", task.start_date), fields.get("deadline", task.deadline)
+        )
+    if relabelled:
+        labels = await _project_labels(db, task.project_id, label_ids)
+        actor = project_access.user
+        for label_id, label in current_labels.items():
+            if label_id not in labels:
+                record_event(db, task.id, actor, "label_removed", {"label": label.name})
+        for label_id, label in labels.items():
+            if label_id not in current_labels:
+                record_event(db, task.id, actor, "label_added", {"label": label.name})
+        task.labels = list(labels.values())
 
     for name in changes:
         if name == "status":
@@ -211,6 +374,8 @@ async def update_task(
         # A new deadline deserves fresh reminders.
         task.deadline_soon_notified_at = None
         task.overdue_notified_at = None
+    if relabelled:
+        changes.append("label_ids")
 
     return await _after_change(
         db,
@@ -219,6 +384,7 @@ async def update_task(
         changes=changes,
         previous_assignee_id=previous_assignee_id,
         old_status=old_status,
+        before=before,
     )
 
 
@@ -270,9 +436,50 @@ async def move_task(
     return task
 
 
+async def ensure_can_edit_checklist(project_access: ProjectAccess, task: Task) -> None:
+    """Subtasks may be changed by project managers and by the task's assignee."""
+    if not project_access.is_manager and task.assignee_id != project_access.user.id:
+        await activity.deny(
+            project_access.user,
+            f"Tried to change the checklist of task '{task.title}' assigned to someone else",
+            "task",
+            task.id,
+        )
+        raise forbidden("Only the assignee or a project manager can change the checklist")
+
+
+async def emit_task_updated(db: AsyncSession, task: Task) -> Task:
+    """Re-read a task (counters, labels) and push ``task.updated`` to the project."""
+    await db.flush()
+    (task,) = await reload_tasks(db, [task.id])
+    await events.emit_to_project(
+        db, task.project_id, "task.updated", {"task": TaskOut.model_validate(task)}
+    )
+    return task
+
+
+async def add_subtasks(
+    db: AsyncSession, project_access: ProjectAccess, task: Task, titles: list[str]
+) -> list[Subtask]:
+    """Append checklist items to a task (history entries + one ``task.updated`` event)."""
+    await ensure_can_edit_checklist(project_access, task)
+    last = await db.scalar(select(func.max(Subtask.position)).where(Subtask.task_id == task.id))
+    position = 0 if last is None else last + 1
+    created = []
+    for title in titles:
+        subtask = Subtask(id=uuid.uuid4(), task_id=task.id, title=title, position=position)
+        position += 1
+        db.add(subtask)
+        created.append(subtask)
+        record_event(db, task.id, project_access.user, "subtask_added", {"title": title})
+    await emit_task_updated(db, task)
+    return created
+
+
 async def delete_task(db: AsyncSession, project_access: ProjectAccess, task: Task) -> None:
     project, actor = project_access.project, project_access.user
     await db.delete(task)
+    feed.add(db, project.id, actor, "task_deleted", {"task_title": task.title})
     activity.log(
         db,
         "task.deleted",

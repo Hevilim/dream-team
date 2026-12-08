@@ -29,6 +29,17 @@ class UserPublic(ApiModel):
     avatar_url: str | None
 
 
+class Onboarding(ApiModel):
+    """First-steps checklist, computed from what the user has actually done."""
+
+    created_project: bool = False
+    created_task: bool = False
+    invited_member: bool = False
+    moved_task: bool = False
+    used_ai: bool = False
+    dismissed: bool = False
+
+
 class UserOut(UserPublic):
     """The full account, shown to its owner and to administrators."""
 
@@ -41,6 +52,9 @@ class UserOut(UserPublic):
     is_demo: bool
     created_at: datetime
     last_login_at: datetime | None
+    # v2
+    two_factor_enabled: bool = False
+    onboarding: Onboarding = Onboarding()
 
 
 class UserProfile(UserPublic):

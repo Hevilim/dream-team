@@ -10,9 +10,27 @@ from datetime import date, timedelta
 from sqlalchemy import and_, exists, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Project, ProjectMember, ProjectTeam, Task, Team, TeamMember, User
+from app.models import (
+    ChatRead,
+    Message,
+    Project,
+    ProjectMember,
+    ProjectStar,
+    ProjectTeam,
+    Task,
+    Team,
+    TeamMember,
+    User,
+)
 from app.models.base import utcnow
-from app.models.enums import Health, MemberRole, Priority, ProjectStatus, TaskStatus
+from app.models.enums import (
+    Health,
+    MemberRole,
+    MessageKind,
+    Priority,
+    ProjectStatus,
+    TaskStatus,
+)
 from app.schemas.projects import (
     DashboardOut,
     DayCount,
@@ -98,14 +116,50 @@ async def roles_in_projects(
     return roles
 
 
+async def unread_counts(
+    db: AsyncSession, user: User, project_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, int]:
+    """Chat messages of other people that arrived after the caller last read each chat."""
+    if not project_ids:
+        return {}
+    rows = await db.execute(
+        select(Message.project_id, func.count())
+        .outerjoin(
+            ChatRead,
+            and_(ChatRead.project_id == Message.project_id, ChatRead.user_id == user.id),
+        )
+        .where(
+            Message.project_id.in_(project_ids),
+            Message.sender_id != user.id,
+            Message.kind != MessageKind.SYSTEM.value,
+            ChatRead.last_read_at.is_(None) | (Message.created_at > ChatRead.last_read_at),
+        )
+        .group_by(Message.project_id)
+    )
+    return dict(rows.all())
+
+
+async def starred_ids(db: AsyncSession, user: User, project_ids: list[uuid.UUID]) -> set[uuid.UUID]:
+    if not project_ids:
+        return set()
+    rows = await db.scalars(
+        select(ProjectStar.project_id).where(
+            ProjectStar.user_id == user.id, ProjectStar.project_id.in_(project_ids)
+        )
+    )
+    return set(rows)
+
+
 async def to_project_outs(
     db: AsyncSession, user: User, projects: list[Project]
 ) -> list[ProjectOut]:
-    """Serialise projects with the caller's role, member count and progress in three queries."""
+    """Serialise projects with the caller's role, counters and progress in five queries."""
     ids = [project.id for project in projects]
     progress = await progress_by_project(db, ids)
     counts = await member_counts(db, ids)
     roles = await roles_in_projects(db, user, ids)
+    unread = await unread_counts(db, user, ids)
+    starred = await starred_ids(db, user, ids)
     return [
         ProjectOut(
             id=project.id,
@@ -121,6 +175,9 @@ async def to_project_outs(
             progress=progress.get(project.id, Progress()),
             created_at=project.created_at,
             updated_at=project.updated_at,
+            unread_messages=unread.get(project.id, 0),
+            is_starred=project.id in starred,
+            template_key=project.template_key,
         )
         for project in projects
     ]
@@ -142,7 +199,11 @@ async def list_projects(
         statement = statement.where(Project.status == status)
     if query_filter is not None:
         statement = statement.where(query_filter)
-    statement = statement.order_by(Project.created_at.desc())
+    # Favourites first, then newest.
+    is_starred = exists().where(
+        ProjectStar.project_id == Project.id, ProjectStar.user_id == user.id
+    )
+    statement = statement.order_by(is_starred.desc(), Project.created_at.desc())
     if limit:
         statement = statement.limit(limit)
     return list(await db.scalars(statement))

@@ -82,6 +82,7 @@ async def search(
                 User.is_active,
                 User.is_demo.is_(False),
                 User.is_sample.is_(user.is_demo),
+                User.is_bot.is_(False),
                 contains(query, User.username, User.full_name),
             )
             .order_by(User.username)

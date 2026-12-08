@@ -22,7 +22,11 @@ export default function AuthLayout() {
     <div className="bg-canvas flex min-h-dvh">
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-14 shrink-0 items-center justify-between px-4 sm:px-8">
-          <Link to={routes.landing} aria-label={t('auth:backHome')} className="rounded-md">
+          <Link
+            to={routes.landing}
+            aria-label={`DreamTeam. ${t('auth:backHome')}`}
+            className="rounded-md"
+          >
             <Logo size={26} />
           </Link>
           <div className="flex items-center gap-1">
