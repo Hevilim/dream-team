@@ -12,7 +12,7 @@ from app.core.uploads import MULTIPART_FILE_BODY, read_upload
 from app.models import ProjectFile
 from app.realtime import events
 from app.schemas.content import FileOut
-from app.services import activity, feed, storage
+from app.services import activity, feed, storage, task_attachments
 from app.services.outbox import commit, get_outbox
 
 router = APIRouter(tags=["Files"])
@@ -135,5 +135,6 @@ async def delete_file(found: FileView, db: DB) -> Response:
         entity_id=file.id,
     )
     await events.emit_to_project(db, file.project_id, "file.deleted", {"file_id": file.id})
+    await task_attachments.on_file_deleted(db, project_access, file)  # history of its task
     await commit(db)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

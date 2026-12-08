@@ -1,12 +1,14 @@
 """Task operations with their side effects: notifications, audit records and live events."""
 
 import uuid
+from datetime import date
+from decimal import Decimal
 
 from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import forbidden, invalid_field
-from app.models import Subtask, Task, TaskEvent, User
+from app.models import Label, Subtask, Task, TaskEvent, User
 from app.models.base import utcnow
 from app.models.enums import TaskStatus
 from app.realtime import events
@@ -44,7 +46,36 @@ def record_event(
 
 def _history_value(value):
     """JSON form of a field value stored in a history entry."""
+    if isinstance(value, Decimal):
+        return float(value)
     return value.isoformat() if hasattr(value, "isoformat") else value
+
+
+def _hours(value: float | None) -> Decimal | None:
+    """An estimate as stored: one decimal place."""
+    return None if value is None else Decimal(str(round(value, 1)))
+
+
+def _ensure_dates_in_order(start_date: date | None, deadline: date | None) -> None:
+    if start_date is not None and deadline is not None and deadline < start_date:
+        raise invalid_field(
+            "deadline", "deadline_before_start", "Deadline cannot be before the start date"
+        )
+
+
+async def _project_labels(
+    db: AsyncSession, project_id: uuid.UUID, label_ids: set[uuid.UUID]
+) -> dict[uuid.UUID, Label]:
+    """The requested labels of a project (422 ``invalid_value`` if one is not in the project)."""
+    if not label_ids:
+        return {}
+    found = await db.scalars(
+        select(Label).where(Label.project_id == project_id, Label.id.in_(label_ids))
+    )
+    labels = {label.id: label for label in found}
+    if len(labels) != len(label_ids):
+        raise invalid_field("label_ids", "invalid_value", "A label does not belong to the project")
+    return labels
 
 
 async def reload_tasks(db: AsyncSession, task_ids: list[uuid.UUID]) -> list[Task]:
@@ -80,6 +111,11 @@ async def create_tasks(
     """Create one or many tasks atomically: either all of them exist afterwards or none."""
     project, actor = project_access.project, project_access.user
     await _ensure_assignable(db, project.id, {p.assignee_id for p in payloads if p.assignee_id})
+    labels = await _project_labels(
+        db, project.id, {label_id for p in payloads for label_id in p.label_ids}
+    )
+    for payload in payloads:
+        _ensure_dates_in_order(payload.start_date, payload.deadline)
 
     next_position: dict[str, int] = {}
     now = utcnow()
@@ -95,6 +131,9 @@ async def create_tasks(
             status=payload.status,
             priority=payload.priority,
             deadline=payload.deadline,
+            start_date=payload.start_date,
+            estimate_hours=_hours(payload.estimate_hours),
+            labels=[labels[label_id] for label_id in dict.fromkeys(payload.label_ids)],
             assignee_id=payload.assignee_id,
             created_by_id=actor.id,
             position=next_position[payload.status],
@@ -103,6 +142,12 @@ async def create_tasks(
         next_position[payload.status] += 1
         db.add(task)
         tasks.append(task)
+    await db.flush()
+    for task, payload in zip(tasks, payloads, strict=True):
+        db.add_all(
+            Subtask(id=uuid.uuid4(), task_id=task.id, title=title, position=position)
+            for position, title in enumerate(payload.subtasks)
+        )
     await db.flush()
     tasks = await reload_tasks(db, [task.id for task in tasks])
 
@@ -173,7 +218,8 @@ async def _after_change(
             {**data, "changes": ["assignee_id"]},
             actor=actor,
         )
-    other_changes = [field for field in changes if field != "assignee_id"]
+    # Relabelling a task is not worth a notification.
+    other_changes = [field for field in changes if field not in ("assignee_id", "label_ids")]
     if other_changes and not reassigned:
         notify(
             db, [task.assignee_id], "task_updated", {**data, "changes": other_changes}, actor=actor
@@ -286,18 +332,37 @@ async def update_task(
             task.id,
         )
         raise forbidden("Only a project manager can edit task details")
-    fields.pop("label_ids", None)  # labels are applied separately (see set_task_labels)
+    labels_sent = "label_ids" in fields
+    label_ids = set(fields.pop("label_ids", None) or [])  # ``null`` clears the labels
+    if "estimate_hours" in fields:
+        fields["estimate_hours"] = _hours(fields["estimate_hours"])
     for required in ("title", "description", "priority", "status"):
         if required in fields and fields[required] is None:
             raise invalid_field(required, "required")
 
     previous_assignee_id, old_status = task.assignee_id, task.status
     changes = [name for name, value in fields.items() if getattr(task, name) != value]
-    if not changes:
+    current_labels = {label.id: label for label in task.labels}
+    relabelled = labels_sent and label_ids != set(current_labels)
+    if not changes and not relabelled:
         return task
     before = {name: getattr(task, name) for name in changes}
     if "assignee_id" in changes and fields["assignee_id"] is not None:
         await _ensure_assignable(db, task.project_id, {fields["assignee_id"]})
+    if "start_date" in changes or "deadline" in changes:
+        _ensure_dates_in_order(
+            fields.get("start_date", task.start_date), fields.get("deadline", task.deadline)
+        )
+    if relabelled:
+        labels = await _project_labels(db, task.project_id, label_ids)
+        actor = project_access.user
+        for label_id, label in current_labels.items():
+            if label_id not in labels:
+                record_event(db, task.id, actor, "label_removed", {"label": label.name})
+        for label_id, label in labels.items():
+            if label_id not in current_labels:
+                record_event(db, task.id, actor, "label_added", {"label": label.name})
+        task.labels = list(labels.values())
 
     for name in changes:
         if name == "status":
@@ -309,6 +374,8 @@ async def update_task(
         # A new deadline deserves fresh reminders.
         task.deadline_soon_notified_at = None
         task.overdue_notified_at = None
+    if relabelled:
+        changes.append("label_ids")
 
     return await _after_change(
         db,
