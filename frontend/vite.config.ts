@@ -25,11 +25,8 @@ export default defineConfig({
           groups: [
             { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler|react-router|react-router-dom)[\\/]/, priority: 30 },
             { name: 'i18n', test: /node_modules[\\/](i18next|react-i18next|date-fns)[\\/]/, priority: 20 },
-            { name: 'kit', test: /src[\\/]components[\\/]/, priority: 10 },
+            { name: 'kit', test: /src[\\/]components[\\/]ui[\\/]/, priority: 10 },
             { name: 'core', test: /src[\\/](api|realtime|lib|stores|store|hooks)[\\/]/, priority: 10 },
-            { name: 'admin', test: /src[\\/]features[\\/](admin|portfolio)[\\/]/, priority: 10 },
-            { name: 'workspace', test: /src[\\/]features[\\/]projects[\\/]/, priority: 10 },
-            { name: 'app', test: /src[\\/]features[\\/](dashboard|tasks|teams|search|profile)[\\/]/, priority: 10 },
             { name: 'icons', test: /node_modules[\\/]lucide-react[\\/]/, priority: 20 },
             { name: 'ui-vendor', test: /node_modules[\\/](@radix-ui|@floating-ui|@dnd-kit|sonner|zustand|@tanstack|zod|react-hook-form|@hookform)[\\/]/, priority: 20 },
             { name: 'charts', test: /node_modules[\\/](recharts|d3-[^\\/]+|victory-vendor)[\\/]/, priority: 20 },
