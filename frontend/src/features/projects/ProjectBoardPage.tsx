@@ -123,7 +123,7 @@ export default function ProjectBoardPage() {
                   <Button variant="primary" leftIcon={<Plus />} onClick={() => setCreating(true)}>
                     {t('board:empty.create')}
                   </Button>
-                  <Button asChild leftIcon={<Sparkles className="text-accent-ink" />}>
+                  <Button asChild leftIcon={<Sparkles className="ai-icon" />}>
                     <Link to={routes.project(project.id, 'ai')}>{t('board:empty.planWithAi')}</Link>
                   </Button>
                 </>

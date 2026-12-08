@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { filesApi, isApiError, saveBlob, type FileItem } from '@/api';
 import { Button, ErrorState, IconButton, Skeleton } from '@/components/ui';
+import { useFocusReturn } from '@/lib/focusReturn';
 import { formatBytes } from '@/lib/format';
 import { displayName } from '@/lib/user';
 import { previewMime, previewMode, type PreviewMode } from './fileKind';
@@ -123,6 +124,7 @@ export function FilePreview({ files, fileId, onChange }: FilePreviewProps) {
   const next = index !== -1 && index < files.length - 1 ? files[index + 1] : undefined;
   const [saving, setSaving] = useState(false);
   const contentRef = useRef<HTMLDivElement>(null);
+  const focusReturn = useFocusReturn(Boolean(file));
 
   const download = async () => {
     if (!file) return;
@@ -143,7 +145,9 @@ export function FilePreview({ files, fileId, onChange }: FilePreviewProps) {
           ref={contentRef}
           className="fixed inset-0 z-50 flex flex-col outline-none"
           // Focus the surface, not the first button: Esc and the arrow keys work right away.
+          onCloseAutoFocus={focusReturn.onClose}
           onOpenAutoFocus={(e) => {
+            focusReturn.onOpen(e);
             e.preventDefault();
             contentRef.current?.focus();
           }}

@@ -36,6 +36,7 @@ import { daysUntil, useFormat } from '@/lib/format';
 import { displayName } from '@/lib/user';
 import { WorkloadChart } from './components/WorkloadChart';
 import { HEALTH_ORDER, healthReason, sortProjects, type PortfolioSort } from './health';
+import { projectColor } from '@/lib/projectColor';
 
 const COLLAPSED_PROJECTS = 10;
 
@@ -184,11 +185,11 @@ function ProjectsSection({ projects }: { projects: PortfolioProject[] }) {
           <span
             aria-hidden
             className="size-2.5 shrink-0 rounded-[3px]"
-            style={{ backgroundColor: project.color }}
+            style={{ backgroundColor: projectColor(project.color) }}
           />
           <Link
             to={routes.project(project.id)}
-            className="hover:text-brand-ink min-w-0 truncate rounded-sm font-medium md:max-w-64"
+            className="hover:underline underline-offset-2 min-w-0 truncate rounded-sm font-medium md:max-w-64"
           >
             {project.name}
           </Link>

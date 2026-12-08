@@ -1,19 +1,11 @@
-import {
-  ArrowRight,
-  CalendarDays,
-  Check,
-  FileText,
-  MessageSquareText,
-  Presentation,
-  Sparkles,
-} from 'lucide-react';
+import { ArrowRight, CalendarDays, Check, FileText, Presentation } from 'lucide-react';
 import { useEffect, type ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { Link, Navigate } from 'react-router-dom';
 import { routes } from '@/app/navigation';
 import type { Priority, TaskStatus, UserPublic } from '@/api/types';
-import { Logo, StarMark } from '@/components/brand/Logo';
-import { NightSky } from '@/components/brand/NightSky';
+import { Logo } from '@/components/brand/Logo';
+import { Marker } from '@/components/brand/Marker';
 import { LanguageButtons, LanguageSwitcher } from '@/components/layout/LanguageSwitcher';
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
 import { Avatar, AvatarStack } from '@/components/ui/Avatar';
@@ -21,6 +13,7 @@ import { PriorityBadge, StatusBadge, StatusDot } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { ProgressBar, ProgressRing } from '@/components/ui/Progress';
 import { DemoButton } from '@/features/auth/DemoButton';
+import { AiMark } from '@/features/projects/collab/AiMark';
 import { cn } from '@/lib/cn';
 import { useIsAuthenticated } from '@/stores/auth';
 
@@ -113,7 +106,7 @@ function WindowFrame({
   const people = usePeople();
   return (
     <div
-      className={cn('border-line bg-canvas overflow-hidden rounded-xl border shadow-lg', className)}
+      className={cn('border-ink bg-canvas overflow-hidden rounded-xl border-[1.5px]', className)}
     >
       <div className="border-line bg-surface flex h-10 items-center gap-2.5 border-b px-3.5">
         <span aria-hidden className="bg-brand size-2.5 shrink-0 rounded-[3px]" />
@@ -133,7 +126,18 @@ function HeroVisual() {
   const done = 9;
   const total = 16;
   return (
-    <div role="img" aria-label={t('landing:visual.alt')} className="relative">
+    <div role="img" aria-label={t('landing:visual.alt')} className="relative isolate">
+      {/* The highlighter slab behind the product, and the key number as a sticker. */}
+      <span
+        aria-hidden
+        className="bg-accent absolute inset-0 -z-10 translate-x-2 translate-y-2 rounded-xl sm:translate-x-3 sm:translate-y-3"
+      />
+      <span
+        aria-hidden
+        className="sticker tabular absolute -top-9 right-5 z-10 rotate-3 px-3 py-1.5 text-lg sm:-top-10 sm:right-10 sm:text-2xl"
+      >
+        {Math.round((done / total) * 100)}%
+      </span>
       <WindowFrame title={t('landing:visual.project')}>
         {/* Board — columns from sm up */}
         <div className="hidden grid-cols-3 gap-2.5 p-3 sm:grid" aria-hidden>
@@ -324,7 +328,7 @@ function AiVisual() {
       </p>
       <div className="border-line bg-surface mt-3 rounded-xl border p-3">
         <p className="text-ink flex items-center gap-2 text-[13px] font-semibold">
-          <Sparkles className="text-accent-ink size-4 shrink-0" />
+          <AiMark size="sm" />
           {t('landing:features.ai.samplePlan')}
         </p>
         <ul className="mt-2.5 flex flex-col">
@@ -366,9 +370,9 @@ function LanguagesVisual() {
   );
 }
 
-function VisualPanel({ children }: { children: ReactNode }) {
+function VisualPanel({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className="border-line bg-canvas rounded-2xl border p-4 sm:p-6" aria-hidden>
+    <div className={cn('border-line bg-canvas rounded-xl border p-4 sm:p-5', className)} aria-hidden>
       {children}
     </div>
   );
@@ -378,51 +382,54 @@ function VisualPanel({ children }: { children: ReactNode }) {
 /* Page sections                                                       */
 /* ------------------------------------------------------------------ */
 
-function FeatureRow({
+type FeatureId = 'board' | 'progress' | 'together' | 'ai' | 'languages';
+
+/** Numbered text block of a feature: "01 Board", title in the display face, copy, ticked points. */
+function FeatureText({
   id,
-  feature,
-  visual,
-  flip,
-  icon,
+  index,
+  points,
+  children,
 }: {
-  id: 'board' | 'progress' | 'together' | 'ai' | 'languages';
-  feature: { points?: boolean };
-  visual: ReactNode;
-  flip?: boolean;
-  icon?: ReactNode;
+  id: FeatureId;
+  index: number;
+  points?: boolean;
+  children?: ReactNode;
 }) {
   const { t } = useTranslation();
   const base = `landing:features.${id}`;
   return (
-    <section className="grid items-center gap-8 py-10 sm:py-14 lg:grid-cols-2 lg:gap-16">
-      <div className={cn('min-w-0', flip && 'lg:order-2')}>
-        <p className="text-brand-ink inline-flex items-center gap-1.5 text-[13px] font-semibold">
-          {icon}
-          {t(`${base}.label`)}
-        </p>
-        <h3 className="text-ink mt-2 text-2xl leading-8 font-semibold sm:text-[28px] sm:leading-9">
-          {t(`${base}.title`)}
-        </h3>
-        <p className="text-muted mt-3 text-[15px] leading-6 text-pretty">{t(`${base}.text`)}</p>
-        {feature.points && (
-          <ul className="mt-5 flex flex-col gap-2.5">
-            {(['a', 'b', 'c'] as const).map((k) => (
-              <li key={k} className="text-ink flex items-start gap-2.5 text-sm leading-5">
-                <span className="bg-success-soft text-success-ink mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full">
-                  <Check className="size-3" strokeWidth={3} />
-                </span>
-                {t(`${base}.points.${k}`)}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-      <div className={cn('min-w-0', flip && 'lg:order-1')}>{visual}</div>
-    </section>
+    <div className="min-w-0">
+      <p className="text-ink flex items-center gap-2.5 text-[13px] font-semibold">
+        <span className="sticker tabular px-1.5 py-0.5 text-[11px]">
+          {String(index).padStart(2, '0')}
+        </span>
+        {t(`${base}.label`)}
+      </p>
+      <h3 className="font-display text-ink mt-4 text-[21px] leading-[1.2] font-semibold sm:text-[26px]">
+        {t(`${base}.title`)}
+      </h3>
+      <p className="text-muted mt-3 max-w-xl text-[15px] leading-6 text-pretty">
+        {t(`${base}.text`)}
+      </p>
+      {points && (
+        <ul className="mt-5 flex flex-col gap-2.5">
+          {(['a', 'b', 'c'] as const).map((k) => (
+            <li key={k} className="text-ink flex items-start gap-2.5 text-sm leading-5">
+              <span className="bg-accent text-on-accent mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-[4px]">
+                <Check className="size-3" strokeWidth={3} />
+              </span>
+              {t(`${base}.points.${k}`)}
+            </li>
+          ))}
+        </ul>
+      )}
+      {children}
+    </div>
   );
 }
 
-/** Public home page — what people see after scanning the QR code. */
+/** Public home page: what people see after scanning the QR code. */
 export default function LandingPage() {
   const { t } = useTranslation();
   const authed = useIsAuthenticated();
@@ -437,128 +444,146 @@ export default function LandingPage() {
   // Logged-in users go straight to the app (also right after "Try the demo").
   if (authed) return <Navigate to={routes.app} replace />;
 
-  return (
-    <div className="bg-canvas min-h-dvh">
-      {/* ---------------- Hero: the brand night sky ---------------- */}
-      <div className="relative isolate overflow-hidden">
-        <NightSky className="absolute inset-0 -z-10" density={90} />
+  const shell = 'mx-auto max-w-6xl px-4 sm:px-6 lg:px-8';
 
-        <header className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
+  return (
+    <div className="bg-canvas min-h-dvh overflow-x-clip">
+      {/* ---------------- Hero: marker on dotted paper ---------------- */}
+      <div className="relative isolate">
+        <div
+          aria-hidden
+          className="paper-dots absolute inset-x-0 top-0 -z-10 h-[620px] [mask-image:linear-gradient(to_bottom,black_55%,transparent)]"
+        />
+
+        <header className={cn(shell, 'flex h-16 items-center justify-between gap-2')}>
           <Link to={routes.landing} aria-label="DreamTeam" className="rounded-md">
-            <Logo onDark size={28} />
+            <Logo size={28} />
           </Link>
           <nav className="flex items-center gap-0.5 sm:gap-1.5" aria-label={t('nav:main')}>
             <a
               href="#features"
-              className="hidden h-9 items-center rounded-md px-3 text-[13px] font-medium text-white/80 transition-colors hover:bg-white/10 hover:text-white md:inline-flex"
+              className="text-muted hover:bg-hover hover:text-ink hidden h-9 items-center rounded-md px-3 text-[13px] font-medium transition-colors md:inline-flex"
             >
               {t('landing:nav.features')}
             </a>
-            <LanguageSwitcher onDark />
-            <ThemeToggle onDark className="max-sm:hidden" />
+            <LanguageSwitcher />
+            <ThemeToggle className="max-sm:hidden" />
             <Link
               to={routes.login}
-              className="touch-target inline-flex h-9 items-center rounded-md px-3 text-[13px] font-medium text-white/90 transition-colors hover:bg-white/10 hover:text-white"
+              className="touch-target text-ink hover:bg-hover inline-flex h-9 items-center rounded-md px-3 text-[13px] font-medium transition-colors"
             >
               {t('landing:nav.login')}
             </Link>
-            <Link
-              to={routes.register}
-              className="text-night-800 hidden h-9 items-center rounded-md bg-white px-3.5 text-[13px] font-semibold transition-colors hover:bg-white/90 sm:inline-flex"
-            >
-              {t('landing:nav.signup')}
-            </Link>
+            <Button asChild variant="primary" className="max-sm:hidden">
+              <Link to={routes.register}>{t('landing:nav.signup')}</Link>
+            </Button>
           </nav>
         </header>
 
-        <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 pt-8 pb-14 sm:px-6 sm:pt-12 sm:pb-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] lg:gap-12 lg:px-8 lg:pt-16 lg:pb-24">
-          <div className="min-w-0">
-            <p className="inline-flex items-center gap-2 text-[13px] font-medium text-white/75">
-              <StarMark size={16} />
-              {t('landing:hero.eyebrow')}
-            </p>
-            <h1 className="font-display mt-4 text-[34px] leading-[1.1] font-bold tracking-tight text-white sm:text-5xl lg:text-[54px]">
-              {t('landing:hero.title')}
-            </h1>
-            <p className="mt-5 max-w-xl text-base leading-7 text-pretty text-white/80 sm:text-lg">
-              {t('landing:hero.subtitle')}
-            </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-              <DemoButton
-                long
-                size="lg"
-                variant="primary"
-                className="bg-star text-night-950 h-12 px-5 shadow-md hover:bg-[#ffdc6b] max-sm:w-full"
-              />
-              <Button
-                asChild
-                size="lg"
-                variant="ghost"
-                className="h-12 border border-white/25 px-5 text-white hover:bg-white/10 hover:text-white max-sm:w-full"
-              >
-                <Link to={routes.register}>{t('landing:hero.signup')}</Link>
-              </Button>
+        <div className={cn(shell, 'pt-10 pb-16 sm:pt-16 sm:pb-24 lg:pt-20')}>
+          <div className="grid items-end gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+            <div className="min-w-0">
+              <p className="sticker -rotate-1 px-2.5 py-1.5 text-[11px] leading-4 font-medium whitespace-normal">
+                {t('landing:hero.eyebrow')}
+              </p>
+              <h1 className="text-ink mt-6 text-[clamp(2rem,1.1rem+4.6vw,4.25rem)] leading-[1.06] font-semibold tracking-[-0.045em]">
+                <Trans i18nKey="landing:hero.title" components={{ hl: <Marker /> }} />
+              </h1>
             </div>
-            <p className="mt-4 max-w-md text-[13px] leading-5 text-pretty text-white/60">
-              {t('landing:hero.note')}
-            </p>
+            <div className="min-w-0 lg:pb-2">
+              <p className="text-ink/80 max-w-xl text-base leading-7 text-pretty sm:text-[17px]">
+                {t('landing:hero.subtitle')}
+              </p>
+              <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap lg:max-w-sm lg:flex-col">
+                <DemoButton
+                  long
+                  size="lg"
+                  variant="primary"
+                  className="h-12 px-5 max-sm:w-full lg:w-full"
+                />
+                <Button asChild size="lg" className="h-12 px-5 max-sm:w-full lg:w-full">
+                  <Link to={routes.register}>{t('landing:hero.signup')}</Link>
+                </Button>
+              </div>
+              <p className="text-muted mt-4 max-w-md text-[13px] leading-5 text-pretty">
+                {t('landing:hero.note')}
+              </p>
+            </div>
           </div>
-          <div className="min-w-0">
+
+          <div className="mt-16 sm:mt-20">
             <HeroVisual />
           </div>
         </div>
       </div>
 
       {/* ---------------- Features ---------------- */}
-      <main
-        id="features"
-        className="mx-auto max-w-6xl scroll-mt-6 px-4 pt-14 sm:px-6 sm:pt-20 lg:px-8"
-      >
-        <h2 className="text-ink max-w-2xl text-[26px] leading-8 font-semibold sm:text-4xl sm:leading-[1.15]">
+      <main id="features" className={cn(shell, 'scroll-mt-6 pt-6 sm:pt-10')}>
+        <h2 className="font-display text-ink max-w-3xl text-[clamp(1.5rem,1rem+2.4vw,2.5rem)] leading-[1.12] font-semibold">
           {t('landing:features.title')}
         </h2>
-        <div className="divide-line mt-4 divide-y sm:mt-6">
-          <FeatureRow id="board" feature={{ points: true }} visual={<BoardVisual />} />
-          <FeatureRow id="progress" feature={{ points: true }} visual={<ProgressVisual />} flip />
-          <FeatureRow
-            id="together"
-            feature={{ points: true }}
-            visual={<TogetherVisual />}
-            icon={<MessageSquareText className="size-4" />}
-          />
-          <FeatureRow
-            id="ai"
-            feature={{ points: true }}
-            visual={<AiVisual />}
-            flip
-            icon={<Sparkles className="size-4" />}
-          />
-          <FeatureRow id="languages" feature={{}} visual={<LanguagesVisual />} />
+
+        {/* 01: text beside a wide visual */}
+        <section className="mt-10 grid items-center gap-8 sm:mt-14 lg:grid-cols-12 lg:gap-12">
+          <div className="lg:col-span-5">
+            <FeatureText id="board" index={1} points />
+          </div>
+          <div className="min-w-0 lg:col-span-7">
+            <BoardVisual />
+          </div>
+        </section>
+
+        {/* 02 + 03: a pair of cards */}
+        <div className="mt-12 grid gap-4 sm:mt-20 md:grid-cols-2 md:gap-5">
+          <section className="border-line bg-surface flex flex-col gap-7 rounded-2xl border p-5 sm:p-8">
+            <FeatureText id="progress" index={2} points />
+            <div className="mt-auto min-w-0">
+              <ProgressVisual />
+            </div>
+          </section>
+          <section className="border-line bg-surface flex flex-col gap-7 rounded-2xl border p-5 sm:p-8">
+            <FeatureText id="together" index={3} points />
+            <div className="mt-auto min-w-0">
+              <TogetherVisual />
+            </div>
+          </section>
         </div>
+
+        {/* 04: the AI planner on an ink panel (always the dark palette) */}
+        <section
+          data-theme="dark"
+          className="bg-surface border-line mt-4 grid items-center gap-8 rounded-2xl border p-5 sm:p-8 md:mt-5 lg:grid-cols-2 lg:gap-12 lg:p-12"
+        >
+          <FeatureText id="ai" index={4} points />
+          <div className="min-w-0">
+            <AiVisual />
+          </div>
+        </section>
+
+        {/* 05: languages, with the live switcher */}
+        <section className="mt-12 grid items-center gap-8 sm:mt-20 lg:grid-cols-12 lg:gap-12">
+          <div className="lg:col-span-6">
+            <FeatureText id="languages" index={5} />
+          </div>
+          <div className="min-w-0 lg:col-span-6">
+            <LanguagesVisual />
+          </div>
+        </section>
       </main>
 
       {/* ---------------- Closing call to action ---------------- */}
-      <section className="mx-auto mt-8 max-w-6xl px-4 sm:mt-12 sm:px-6 lg:px-8">
-        <div className="relative isolate overflow-hidden rounded-2xl px-6 py-10 sm:px-12 sm:py-14">
-          <NightSky className="absolute inset-0 -z-10" density={40} seed={21} />
-          <h2 className="font-display max-w-xl text-2xl leading-8 font-semibold text-white sm:text-3xl sm:leading-10">
-            {t('landing:cta.title')}
+      <section className={cn(shell, 'mt-14 sm:mt-24')}>
+        <div className="border-ink relative isolate overflow-hidden rounded-2xl border-[1.5px] px-5 py-10 sm:px-12 sm:py-16">
+          <div aria-hidden className="paper-dots absolute inset-0 -z-10" />
+          <h2 className="font-display text-ink max-w-3xl text-[clamp(1.6rem,1rem+3vw,3rem)] leading-[1.1] font-semibold">
+            <Trans i18nKey="landing:cta.title" components={{ hl: <Marker /> }} />
           </h2>
-          <p className="mt-3 max-w-xl text-[15px] leading-6 text-pretty text-white/75">
+          <p className="text-ink/80 mt-4 max-w-xl text-[15px] leading-6 text-pretty">
             {t('landing:cta.text')}
           </p>
-          <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-            <DemoButton
-              size="lg"
-              variant="primary"
-              className="bg-star text-night-950 h-12 px-5 hover:bg-[#ffdc6b]"
-            />
-            <Button
-              asChild
-              size="lg"
-              variant="ghost"
-              className="h-12 border border-white/25 px-5 text-white hover:bg-white/10 hover:text-white"
-            >
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <DemoButton size="lg" variant="primary" className="h-12 px-6" />
+            <Button asChild size="lg" className="h-12 px-5">
               <Link to={routes.register}>{t('landing:cta.signup')}</Link>
             </Button>
           </div>

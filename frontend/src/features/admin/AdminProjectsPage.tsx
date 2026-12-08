@@ -31,7 +31,8 @@ import { displayName } from '@/lib/user';
 import { AdminQueryError } from './components/AdminQueryError';
 import { ProjectEditDialog } from './components/ProjectEditDialog';
 import { TypedConfirmDialog } from './components/TypedConfirmDialog';
-import { useUrlFilters, useUrlSearch } from './urlState';
+import { usePageInRange, useUrlFilters, useUrlSearch } from './urlState';
+import { projectColor } from '@/lib/projectColor';
 
 export default function AdminProjectsPage() {
   const { t } = useTranslation();
@@ -48,6 +49,7 @@ export default function AdminProjectsPage() {
     page: url.page,
     page_size: DEFAULT_PAGE_SIZE,
   });
+  usePageInRange(projects.data, url.setPage);
   const remove = useDeleteProject();
   const [editing, setEditing] = useState<Project | null>(null);
   const [deleting, setDeleting] = useState<Project | null>(null);
@@ -62,12 +64,12 @@ export default function AdminProjectsPage() {
           <span
             aria-hidden
             className="size-2.5 shrink-0 rounded-[3px]"
-            style={{ backgroundColor: project.color }}
+            style={{ backgroundColor: projectColor(project.color) }}
           />
           <Link
             to={routes.project(project.id)}
             onClick={(e) => e.stopPropagation()}
-            className="hover:text-brand-ink min-w-0 truncate rounded-sm font-medium md:max-w-56 xl:max-w-72 2xl:max-w-96"
+            className="hover:underline underline-offset-2 min-w-0 truncate rounded-sm font-medium md:max-w-56 xl:max-w-72 2xl:max-w-96"
           >
             {project.name}
           </Link>

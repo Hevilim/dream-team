@@ -34,6 +34,7 @@ import { daysUntil, formatDate, formatNumber, formatPercent } from '@/lib/format
 import { displayName } from '@/lib/user';
 import { useCurrentUser } from '@/stores/auth';
 import { Onboarding } from './Onboarding';
+import { projectColor } from '@/lib/projectColor';
 
 type Group = 'overdue' | 'today' | 'week' | 'later';
 const GROUPS: readonly Group[] = ['overdue', 'today', 'week', 'later'];
@@ -126,7 +127,8 @@ export default function DashboardPage() {
     <Page>
       {header}
 
-      <section aria-label={t('dashboard:summary.label')}>
+      {/* Without the tasks the tiles would be skeletons forever; the card below shows the error. */}
+      <section aria-label={t('dashboard:summary.label')} hidden={tasks.isError && !tasks.data}>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Tile
             to={routes.myTasks}
@@ -181,7 +183,12 @@ export default function DashboardPage() {
             error={projects.isError ? projects.error : null}
             onRetry={() => void projects.refetch()}
           />
-          <DeadlinesCard tasks={tasks.data} projects={projects.data} />
+          {!(tasks.isError && projects.isError) && (
+            <DeadlinesCard
+              tasks={tasks.data ?? (tasks.isError ? [] : undefined)}
+              projects={projects.data ?? (projects.isError ? [] : undefined)}
+            />
+          )}
         </div>
       </div>
     </Page>
@@ -316,7 +323,7 @@ function MyTasksCard({
                 {hidden > 0 && (
                   <Link
                     to={`${routes.myTasks}?group=deadline`}
-                    className="text-brand-ink mt-1 inline-flex min-h-8 items-center rounded-sm text-[13px] font-medium hover:underline"
+                    className="link mt-1 inline-flex min-h-8 items-center rounded-sm text-[13px]"
                   >
                     {t('dashboard:tasks.more', { count: hidden })}
                   </Link>
@@ -413,7 +420,7 @@ function ProjectsCard({
                     <span
                       aria-hidden
                       className="size-2.5 shrink-0 rounded-[3px]"
-                      style={{ backgroundColor: p.color }}
+                      style={{ backgroundColor: projectColor(p.color) }}
                     />
                     <span className="text-ink min-w-0 flex-1 truncate text-sm font-medium">
                       {p.name}
@@ -548,7 +555,7 @@ function DeadlinesCard({
                       {e.color && (
                         <span
                           className="size-2 shrink-0 rounded-[2px]"
-                          style={{ backgroundColor: e.color }}
+                          style={{ backgroundColor: projectColor(e.color) }}
                         />
                       )}
                       <span className="truncate">{e.subtitle}</span>

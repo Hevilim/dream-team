@@ -9,7 +9,6 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
 import { canSee, MAIN_NAV, routes } from '@/app/navigation';
 import { SEARCH_MIN_LENGTH, useSearch } from '@/api/search';
 import { openUserProfile, UserProfileHost } from '@/components/people/UserProfileDialog';
@@ -19,10 +18,13 @@ import { Kbd } from '@/components/ui/Kbd';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Spinner } from '@/components/ui/Spinner';
 import { cn } from '@/lib/cn';
+import { useFocusReturn } from '@/lib/focusReturn';
 import { useDebouncedValue, useHotkey } from '@/lib/hooks';
 import { displayName } from '@/lib/user';
 import { useCurrentUser } from '@/stores/auth';
 import { useUiStore } from '@/stores/ui';
+import { useHistoryOverlay } from './useHistoryOverlay';
+import { projectColor } from '@/lib/projectColor';
 
 interface Item {
   id: string;
@@ -38,18 +40,37 @@ const LIMITS = { projects: 5, tasks: 6, users: 4 };
 /** Global search palette (Cmd/Ctrl+K). Mounted once in the app shell. */
 export function CommandPalette() {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const user = useCurrentUser();
-  const open = useUiStore((s) => s.commandOpen);
-  const setOpen = useUiStore((s) => s.setCommandOpen);
+  // The palette is a history entry (the phone's Back button closes it); the ui store only
+  // carries "open it" requests from the top bar.
+  const overlay = useHistoryOverlay('search');
+  const open = overlay.open;
+  const focusReturn = useFocusReturn(open);
+  const requested = useUiStore((s) => s.commandOpen);
+  useEffect(() => {
+    if (!requested) return;
+    useUiStore.getState().setCommandOpen(false);
+    overlay.show();
+  }, [requested, overlay]);
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
 
   useHotkey('mod+k', (e) => {
     e.preventDefault();
-    setOpen(!useUiStore.getState().commandOpen);
+    if (open) overlay.hide();
+    else overlay.show();
   });
+
+  // Start clean next time, however the palette was closed (Esc, Back, picking a result).
+  const [wasOpen, setWasOpen] = useState(open);
+  if (wasOpen !== open) {
+    setWasOpen(open);
+    if (!open) {
+      setQuery('');
+      setActive(0);
+    }
+  }
 
   const term = query.trim();
   const debounced = useDebouncedValue(term, 200);
@@ -107,7 +128,7 @@ export function CommandPalette() {
             <span
               aria-hidden
               className="size-2.5 shrink-0 rounded-[3px]"
-              style={{ backgroundColor: p.color }}
+              style={{ backgroundColor: projectColor(p.color) }}
             />
             <span className="min-w-0 flex-1 truncate">{p.name}</span>
             <span className="tabular text-faint shrink-0 text-xs">
@@ -173,13 +194,8 @@ export function CommandPalette() {
       ?.scrollIntoView({ block: 'nearest' });
   }, [activeIndex, items]);
 
-  const close = () => {
-    setOpen(false);
-  };
-  const go = (to: string) => {
-    close();
-    navigate(to);
-  };
+  const close = () => overlay.hide();
+  const go = (to: string) => overlay.go(to);
   const select = (item: Item) => {
     if (!item.onSelect) return go(item.to);
     close();
@@ -215,18 +231,14 @@ export function CommandPalette() {
     <>
     <RD.Root
       open={open}
-      onOpenChange={(next) => {
-        setOpen(next);
-        if (!next) {
-          setQuery('');
-          setActive(0);
-        }
-      }}
+      onOpenChange={(next) => (next ? overlay.show() : overlay.hide())}
     >
       <RD.Portal>
         <RD.Overlay className="animate-fade-in bg-overlay fixed inset-0 z-50" />
         <RD.Content
           aria-describedby={undefined}
+          onOpenAutoFocus={focusReturn.onOpen}
+          onCloseAutoFocus={focusReturn.onClose}
           className="animate-pop-in border-line bg-surface fixed inset-x-0 top-0 z-50 mx-auto flex max-h-[100dvh] w-full flex-col overflow-hidden shadow-lg outline-none max-sm:h-[100dvh] sm:top-[12vh] sm:max-h-[min(70dvh,560px)] sm:max-w-xl sm:rounded-xl sm:border"
         >
           <RD.Title className="sr-only">{t('search:title')}</RD.Title>
@@ -296,7 +308,7 @@ export function CommandPalette() {
                 <button
                   type="button"
                   onClick={() => go(routes.search(term))}
-                  className="text-brand-ink mt-4 inline-flex min-h-9 items-center gap-1.5 rounded-md px-2 text-[13px] font-medium hover:underline"
+                  className="link mt-4 inline-flex min-h-9 items-center gap-1.5 rounded-md px-2 text-[13px]"
                 >
                   <SlidersHorizontal className="size-4" />
                   {t('search:advanced')}

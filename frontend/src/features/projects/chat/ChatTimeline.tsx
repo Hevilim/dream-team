@@ -77,7 +77,7 @@ export const MessageRow = memo(function MessageRow({
       <DropdownMenuTrigger
         aria-label={t('chat:message.actions')}
         className={cn(
-          'text-faint hover:bg-hover hover:text-ink flex size-7 shrink-0 items-center justify-center self-center rounded-md transition-opacity duration-150',
+          'touch-hit relative text-faint hover:bg-hover hover:text-ink flex size-7 shrink-0 items-center justify-center self-center rounded-md transition-opacity duration-150',
           'opacity-0 group-focus-within/msg:opacity-100 group-hover/msg:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 pointer-coarse:opacity-70',
         )}
       >
@@ -188,7 +188,7 @@ export function PendingRow({
           <button
             type="button"
             onClick={() => onRetry(pending.tempId)}
-            className="text-brand-ink inline-flex min-h-6 items-center gap-1 rounded-sm font-medium hover:underline"
+            className="link inline-flex min-h-6 items-center gap-1 rounded-sm"
           >
             <RotateCw aria-hidden className="size-3.5" />
             {t('common:retry')}

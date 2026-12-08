@@ -9,8 +9,20 @@ import { GuestOnly, RequireRole, SplashScreen } from './guards';
  * files inside `src/features/<feature>/` — replace the placeholder component there.
  */
 const page = (load: () => Promise<{ default: ComponentType }>) => ({
-  lazy: async () => ({ Component: (await load()).default }),
+  lazy: async () => ({ Component: (await loadWithRetry(load)).default }),
 });
+
+/** A route chunk requested during a network blip (phones, crowded Wi-Fi) gets two more tries. */
+async function loadWithRetry<T>(load: () => Promise<T>, retries = 2): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await load();
+    } catch (err) {
+      if (attempt >= retries) throw err;
+      await new Promise((resolve) => window.setTimeout(resolve, 700 * (attempt + 1)));
+    }
+  }
+}
 
 const appRoutes: RouteObject[] = [
   /* dashboard */

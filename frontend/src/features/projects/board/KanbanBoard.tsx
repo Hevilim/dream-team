@@ -344,7 +344,7 @@ export function KanbanBoard({
           >
             <StatusDot status={status} />
             <span className="truncate">{t(`common:status.${status}`)}</span>
-            <span className="tabular text-faint text-xs">{columns[status].length}</span>
+            <span className="tabular text-faint shrink-0 text-xs">{columns[status].length}</span>
           </button>
         ))}
       </div>

@@ -59,7 +59,7 @@ export function Composer({ projectId, onSend, onResize }: ComposerProps) {
       <div
         className={cn(
           'border-line-strong bg-surface flex items-end gap-1.5 rounded-xl border py-1 pr-1 pl-3 shadow-xs transition-[border-color,box-shadow] duration-150',
-          'focus-within:border-brand focus-within:ring-brand/20 focus-within:ring-3',
+          'focus-within:border-brand focus-within:ring-halo focus-within:ring-3',
           tooLong &&
             'border-danger-solid focus-within:border-danger-solid focus-within:ring-danger-solid/20',
         )}

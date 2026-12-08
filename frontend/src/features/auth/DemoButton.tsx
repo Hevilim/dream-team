@@ -24,10 +24,12 @@ export function DemoButton({ long, variant = 'secondary', leftIcon, ...rest }: D
       leftIcon={leftIcon ?? <Play fill="currentColor" className="size-3.5!" />}
       loading={demo.isPending}
       onClick={() =>
-        demo.mutate(currentLanguage(), {
-          onSuccess: () => toast.success(t('auth:demo.success')),
-          onError: toastError,
-        })
+        // The route guard redirects (and unmounts this button) once the session is stored,
+        // so the promise is used: per-call `mutate` callbacks would be dropped.
+        void demo.mutateAsync(currentLanguage()).then(
+          () => void toast.success(t('auth:demo.success')),
+          toastError,
+        )
       }
       {...rest}
     >

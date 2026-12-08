@@ -38,7 +38,7 @@ export function Switch({
         !label && className,
       )}
     >
-      <RSw.Thumb className="block size-4 translate-x-0.5 rounded-full bg-white shadow-sm transition-transform duration-150 data-[state=checked]:translate-x-[18px]" />
+      <RSw.Thumb className="block size-4 translate-x-0.5 data-[state=checked]:bg-on-brand rounded-full bg-white shadow-sm transition-transform duration-150 data-[state=checked]:translate-x-[18px]" />
     </RSw.Root>
   );
   if (!label) return control;

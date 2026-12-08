@@ -18,7 +18,7 @@ const variants: Record<ButtonVariant, string> = {
   soft: 'bg-brand-soft text-brand-ink hover:bg-brand-soft/70',
   ghost: 'text-muted hover:bg-hover hover:text-ink',
   danger: 'bg-danger-solid text-white shadow-xs hover:bg-danger-hover',
-  link: 'h-auto! min-h-0! rounded-sm px-0! text-brand-ink underline-offset-4 hover:underline active:scale-100',
+  link: 'link h-auto! min-h-0! rounded-sm px-0! active:scale-100',
 };
 
 const sizes: Record<ButtonSize, string> = {

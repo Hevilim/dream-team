@@ -32,6 +32,7 @@ import { formatPercent } from '@/lib/format';
 import { useDebouncedValue, useHotkey } from '@/lib/hooks';
 import { displayName } from '@/lib/user';
 import { excerpt, Highlight } from './Highlight';
+import { projectColor } from '@/lib/projectColor';
 
 type Tab = 'all' | 'projects' | 'tasks' | 'users';
 const TABS: readonly Tab[] = ['all', 'projects', 'tasks', 'users'];
@@ -256,7 +257,7 @@ export default function SearchPage() {
             <button
               type="button"
               onClick={() => setParam('tab', key)}
-              className="text-brand-ink mt-1 inline-flex min-h-8 items-center rounded-sm px-1 text-[13px] font-medium hover:underline"
+              className="link mt-1 inline-flex min-h-8 items-center rounded-sm px-1 text-[13px]"
             >
               {t('search:showAll', { count: counts[key] })}
             </button>
@@ -425,7 +426,7 @@ function ProjectRow({ project, query }: { project: Project; query: string }) {
         <span
           aria-hidden
           className="flex size-8 shrink-0 items-center justify-center rounded-lg text-white"
-          style={{ backgroundColor: project.color }}
+          style={{ backgroundColor: projectColor(project.color) }}
         >
           <FolderKanban className="size-4" />
         </span>

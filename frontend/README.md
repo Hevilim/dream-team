@@ -71,7 +71,7 @@ src/
   components/
     ui/         the UI kit (import from '@/components/ui')
     layout/     app shell: sidebar, top bar, mobile tab bar, notifications, search palette, Page
-    brand/      logo, star mark, night-sky backdrop
+    brand/      logo, highlighter stroke (Marker)
   app/          router, route guards, providers, navigation config (routes helper)
   features/     one folder per product area — this is where feature work happens
     auth/ landing/ errors/           (built)
@@ -132,10 +132,10 @@ automatically.
 
 ## Design system in one paragraph
 
-Warm neutral surfaces, near-black ink, one brand colour (violet) for primary actions, active
-states, links and focus rings, and a star-yellow accent used sparingly (logo, AI sparkle, demo
-badge). The deep-violet night sky from the presentation deck appears only on the landing hero and
-the auth side panel. Tokens are CSS variables in `src/styles/index.css`, exposed as Tailwind
-colours (`bg-surface`, `text-muted`, `border-line`, `bg-brand`, …) with a dark theme under
-`[data-theme='dark']`. Body face: Inter Variable; display face: Onest Variable — both verified to
-contain the Kazakh letters ә ғ қ ң ө ұ ү һ і.
+"Marker on paper": warm paper surfaces, near-black ink for text and primary buttons, and one
+accent, highlighter yellow (logo tile, one highlighted phrase per heading, selected states, AI
+marks). No gradients and no violet. Tokens are CSS variables in `src/styles/index.css`, exposed as
+Tailwind colours (`bg-surface`, `text-muted`, `border-line`, `bg-brand`, `bg-accent`, …) with a
+dark theme under `[data-theme='dark']`. Body face: Inter Variable; display face: Unbounded
+Variable plus `Unbounded KZ`, a small companion font with the Kazakh letters Unbounded lacks
+(ә ғ қ ң ө ұ ү һ), built by `scripts/build-kk-font.py`. Full description: `../docs/design.md`.

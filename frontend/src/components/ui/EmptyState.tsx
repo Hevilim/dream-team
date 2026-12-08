@@ -45,7 +45,12 @@ export function EmptyState({
           {icon}
         </div>
       )}
-      <h3 className={cn('text-ink font-semibold', size === 'page' ? 'text-base' : 'text-sm')}>
+      <h3
+        className={cn(
+          'text-ink font-semibold',
+          size === 'page' ? 'font-display text-[15px] leading-6' : 'text-sm',
+        )}
+      >
         {title}
       </h3>
       {description && <p className="text-muted mt-1 max-w-sm text-sm text-pretty">{description}</p>}

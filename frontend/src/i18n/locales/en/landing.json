@@ -11,7 +11,7 @@
   },
   "hero": {
     "eyebrow": "For student project teams",
-    "title": "Group projects, minus the chaos",
+    "title": "Group projects, <hl>minus the chaos</hl>",
     "subtitle": "DreamTeam keeps a team project in one place: split the work on a board, see who is doing what, and keep files and chat right next to the tasks.",
     "demo": "Try the demo, no sign-up",
     "signup": "Create an account",
@@ -101,7 +101,7 @@
     }
   },
   "cta": {
-    "title": "See it with sample data first",
+    "title": "See it with <hl>sample data</hl> first",
     "text": "The demo creates a private sandbox with two projects, a team and a dozen tasks. It is deleted automatically after 48 hours.",
     "demo": "Try the demo",
     "signup": "Create an account"

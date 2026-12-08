@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
+import { useFocusReturn } from '@/lib/focusReturn';
 
 export interface DialogProps {
   open: boolean;
@@ -39,6 +40,7 @@ export function Dialog({
   className,
 }: DialogProps) {
   const { t } = useTranslation();
+  const focusReturn = useFocusReturn(open);
   const block = (e: Event) => {
     if (!dismissible) e.preventDefault();
   };
@@ -49,6 +51,8 @@ export function Dialog({
         <RD.Content
           onPointerDownOutside={block}
           onEscapeKeyDown={block}
+          onOpenAutoFocus={focusReturn.onOpen}
+          onCloseAutoFocus={focusReturn.onClose}
           aria-describedby={description ? undefined : undefined}
           className={cn(
             'border-line bg-surface fixed z-50 flex max-h-[92dvh] w-full flex-col border shadow-lg outline-none',
@@ -60,7 +64,7 @@ export function Dialog({
         >
           <div className="flex items-start gap-3 px-5 pt-5 pb-1">
             <div className="min-w-0 flex-1">
-              <RD.Title className="font-display text-ink text-base leading-6 font-semibold">
+              <RD.Title className="font-display text-ink text-[15px] leading-6 font-semibold">
                 {title}
               </RD.Title>
               {description ? (

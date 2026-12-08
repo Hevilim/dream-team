@@ -18,6 +18,7 @@ import { Tooltip } from '@/components/ui/Tooltip';
 import { cn } from '@/lib/cn';
 import { formatRelative } from '@/lib/format';
 import { useIsDesktop } from '@/lib/hooks';
+import { useHistoryOverlay } from './useHistoryOverlay';
 import {
   NOTIFICATION_STYLE,
   notificationDetail,
@@ -77,16 +78,14 @@ function NotificationRow({ n, onOpen }: { n: Notification; onOpen: (n: Notificat
 }
 
 /** List body shared by the desktop popover and the mobile sheet. */
-function NotificationList({ onNavigate }: { onNavigate: () => void }) {
+function NotificationList({ onNavigate }: { onNavigate: (to: string) => void }) {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const query = useNotifications({ limit: 30 });
   const markRead = useMarkNotificationRead();
 
   const open = (n: Notification) => {
     if (!n.read_at) markRead.mutate(n.id);
-    onNavigate();
-    navigate(notificationLink(n));
+    onNavigate(notificationLink(n));
   };
 
   if (query.isPending) return <SkeletonList rows={5} className="px-3 py-1" />;
@@ -137,8 +136,13 @@ function MarkAllButton({ disabled }: { disabled: boolean }) {
 /** Bell with unread badge; opens a popover on desktop and a bottom sheet on phones. */
 export function NotificationBell({ className }: { className?: string }) {
   const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
+  const [popoverOpen, setPopoverOpen] = useState(false);
+  const navigate = useNavigate();
+  // On phones the sheet is a history entry, so the Back button closes it.
+  const sheet = useHistoryOverlay('notifications');
   const isDesktop = useIsDesktop();
+  const open = isDesktop ? popoverOpen : sheet.open;
+  const setOpen = setPopoverOpen;
   const { data: unread = 0 } = useUnreadCount();
   const label =
     unread > 0 ? t('notifications:unreadCount', { count: unread }) : t('notifications:title');
@@ -149,7 +153,7 @@ export function NotificationBell({ className }: { className?: string }) {
       aria-label={label}
       aria-haspopup="dialog"
       aria-expanded={open}
-      onClick={isDesktop ? undefined : () => setOpen(true)}
+      onClick={isDesktop ? undefined : sheet.show}
       className={cn(
         'touch-target text-muted hover:bg-hover hover:text-ink relative inline-flex size-9 shrink-0 items-center justify-center rounded-md transition-colors duration-150',
         className,
@@ -173,7 +177,7 @@ export function NotificationBell({ className }: { className?: string }) {
         {trigger}
         <Sheet
           open={open}
-          onOpenChange={setOpen}
+          onOpenChange={(next) => (next ? sheet.show() : sheet.hide())}
           side="bottom"
           title={t('notifications:title')}
           className="h-[80dvh]"
@@ -182,7 +186,7 @@ export function NotificationBell({ className }: { className?: string }) {
             <div className="flex justify-end px-1.5 pb-1">
               <MarkAllButton disabled={unread === 0} />
             </div>
-            {open && <NotificationList onNavigate={() => setOpen(false)} />}
+            {open && <NotificationList onNavigate={sheet.go} />}
           </div>
         </Sheet>
       </>
@@ -202,7 +206,12 @@ export function NotificationBell({ className }: { className?: string }) {
           <MarkAllButton disabled={unread === 0} />
         </div>
         <div className="max-h-[min(60dvh,480px)] overflow-y-auto">
-          <NotificationList onNavigate={() => setOpen(false)} />
+          <NotificationList
+            onNavigate={(to) => {
+              setOpen(false);
+              navigate(to);
+            }}
+          />
         </div>
       </PopoverContent>
     </Popover>

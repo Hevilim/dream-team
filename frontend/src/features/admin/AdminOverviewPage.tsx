@@ -231,7 +231,7 @@ function AiCard({ stats }: { stats: AdminStats }) {
       <CardHeader
         title={
           <span className="flex items-center gap-1.5">
-            <Sparkles className="text-accent-ink size-4" aria-hidden />
+            <Sparkles className="ai-icon size-4" aria-hidden />
             {t('admin:overview.ai')}
           </span>
         }
@@ -287,7 +287,7 @@ function RolesCard({ stats }: { stats: AdminStats }) {
             <li key={role}>
               <Link to={`${routes.admin('users')}?role=${role}`} className="group block rounded-md">
                 <div className="flex items-baseline justify-between gap-3 text-sm">
-                  <span className="text-ink group-hover:text-brand-ink font-medium">
+                  <span className="text-ink font-medium underline-offset-2 group-hover:underline">
                     {t(`common:role.${role}`)}
                   </span>
                   <span className="tabular text-muted">

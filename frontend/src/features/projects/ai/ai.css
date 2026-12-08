@@ -7,7 +7,7 @@
   margin-left: 0.15em;
   vertical-align: -0.15em;
   border-radius: 1px;
-  background: var(--accent);
+  background: var(--accent-ink);
   animation: ai-caret 1s steps(2, start) infinite;
 }
 @keyframes ai-caret {

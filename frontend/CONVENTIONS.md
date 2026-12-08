@@ -191,21 +191,69 @@ Layout helpers: `Page`, `FeaturePlaceholder` (`@/components/layout/Page`), `Lang
 
 ### Styling
 
-- Tailwind utilities with the **design tokens** — `bg-canvas` (page) `bg-surface` (cards)
-  `bg-subtle` `bg-hover` · `border-line` `border-line-strong` · `text-ink` `text-muted`
-  `text-faint` · `bg-brand` `text-brand-ink` `bg-brand-soft` · `*-success-*` `*-warning-*`
-  `*-danger-*` `*-info-*` `*-neutral-*` (`-soft` background, `-ink` text, `-solid` fill).
-  No hex colours, no Tailwind palette colours (`bg-blue-500`), no `dark:` colour overrides —
-  tokens switch themes for you. Project colours from the API are the one inline-style exception.
+- The identity is "marker on paper": warm paper surfaces, ink text, ink primary buttons, and one
+  accent, highlighter yellow. The full description with hex values is in `docs/design.md`.
+- Tailwind utilities with the **design tokens** (`src/styles/index.css`):
+
+  | Group | Tokens | Notes |
+  |---|---|---|
+  | Surfaces | `bg-canvas` (page) `bg-surface` (cards) `bg-subtle` `bg-hover` | warm paper in light, charcoal in dark |
+  | Lines | `border-line` `border-line-strong` · `border-ink` only for the few "bold" frames | hairlines |
+  | Text | `text-ink` `text-muted` `text-faint` | all AA on every surface |
+  | Primary | `bg-brand` + `text-on-brand` (`hover:bg-brand-hover`) | ink on paper; inverted in dark |
+  | Selected | `bg-brand-soft` + `text-brand-ink` | pale highlighter: active nav item, picked row, chip |
+  | Accent | `bg-accent` + `text-on-accent`, `bg-accent-soft` + `text-accent-ink` | the highlighter yellow |
+  | Focus | global ink outline; text controls add `focus:ring-3 focus:ring-halo` | the yellow halo |
+  | Semantic | `*-success-*` `*-warning-*` `*-danger-*` `*-info-*` `*-neutral-*` (`-soft` background, `-ink` text, `-solid` fill) | see below |
+
+  No hex colours, no Tailwind palette colours (`bg-blue-500`), no `dark:` colour overrides:
+  tokens switch themes for you. Project colours from the API are the one inline-style exception,
+  and they go through `projectColor()` from `@/lib/projectColor`.
+- **Status colours are fixed**: not done = neutral, in progress = blue (`info`), done = green
+  (`success`); priority low = neutral, medium = orange (`warning`), high = red (`danger`);
+  deadlines soon = orange, overdue = red. Yellow never means a status, and no status is yellow,
+  so the brand accent and "in progress" cannot be confused. Charts follow the same mapping;
+  single-series charts use `var(--brand)` (ink).
+- **Yellow is a highlighter, not a paint bucket.** Allowed: the logo tile, one `<Marker>` phrase
+  per heading, the selected state (`brand-soft`), the AI signifier (`AiMark`, the `ai-icon`
+  class on a Sparkles icon), ticked list bullets, the focus halo, text selection. Not allowed:
+  yellow text on a light surface, yellow buttons, large yellow panels, gradients of any kind.
+  No violet / purple / indigo anywhere.
+- Links are ink with an underline: the `link` class (or `<Button variant="link">`).
 - Spacing on the 4 px grid; radii `rounded-md` (controls) / `rounded-xl` (cards); hairline
   borders instead of shadows; shadows only on overlays.
-- Violet is for primary actions, active states, links and focus. Yellow (`accent`, `star`) is
-  reserved: logo, AI sparkle, demo badge, "done" celebrations.
 - Merge classes with `cn()` from `@/lib/cn`.
 - Mobile first: design at 360 px, then `sm:` `md:` `lg:`. The sidebar appears at `md` (768 px);
   below it there is a bottom tab bar (keep 72 px free at the bottom — `<main>` already does).
   Touch targets ≥ 44 px (kit controls handle it; for custom ones add `touch-target`).
 - Motion: 150–200 ms, the kit's `animate-*` tokens; `prefers-reduced-motion` is handled globally.
+
+### Typography
+
+- **Inter** (`font-sans`) is the UI and body face. Everything the user reads or types is Inter.
+- **Unbounded** (`font-display`) is the display face: the wordmark, landing headlines, page
+  titles (every `<h1>` gets it automatically), big stat numbers, dialog / sheet titles,
+  page-level empty-state titles, auth headings, error codes. Add it elsewhere with the
+  `font-display` class; never use it for body text, labels, buttons, table cells or anything
+  under 15 px (the `sticker` chip is the one exception).
+- Unbounded is wide and heavy. Use `font-semibold` (600; the wordmark is 700), keep the built-in
+  tight tracking, and size it about 10-15 % smaller than you would size Inter. `h1`-`h3` wrap
+  with `text-wrap: balance`; never hyphenate. Check long Russian and Kazakh headings at 360 px.
+- `<h2>` / `<h3>` (card and section titles) stay in Inter semibold unless they carry
+  `font-display` on purpose.
+- Kazakh: Unbounded itself has no ә ғ қ ң ө ұ ү һ. They come from `Unbounded KZ`
+  (`src/assets/fonts/unbounded-kz.woff2`, built by `scripts/build-kk-font.py` from Unbounded's
+  own outlines) and are picked up automatically through `font-display`.
+
+### Brand details (cheap, consistent, rare)
+
+| Detail | How | Where |
+|---|---|---|
+| Highlighter stroke | `<Marker>` from `@/components/brand/Marker`; in translations `<hl>…</hl>` + `<Trans components={{ hl: <Marker /> }} />` | one phrase per display heading |
+| Logo | `<Logo />`, `<LogoMark />` (`mono` for one colour) | never redraw it |
+| Sticker | `sticker` class + padding and size | a key number, a numbered label |
+| Dotted paper | `paper-dots` class | landing hero / closing block, auth side panel only |
+| AI | `<AiMark />` tile, `ai-icon` on the Sparkles icon of an AI action | nothing else is "AI yellow" |
 
 ## 6. Do / don't
 

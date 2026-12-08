@@ -13,7 +13,7 @@ export function Onboarding({ name }: { name: string }) {
   return (
     <div className="flex flex-col gap-4">
       <section className="border-line bg-surface overflow-hidden rounded-xl border">
-        <div className="bg-brand-soft/60 border-line border-b px-5 py-6 sm:px-8 sm:py-8">
+        <div className="paper-dots bg-subtle border-line border-b px-5 py-6 sm:px-8 sm:py-8">
           <h2 className="font-display text-ink text-xl leading-7 font-semibold text-balance sm:text-2xl sm:leading-8">
             {t('dashboard:onboarding.title', { name })}
           </h2>
@@ -24,7 +24,7 @@ export function Onboarding({ name }: { name: string }) {
             <Button asChild variant="primary" size="lg" leftIcon={<FolderPlus />}>
               <Link to={newProject}>{t('dashboard:onboarding.steps.project.action')}</Link>
             </Button>
-            <Button asChild size="lg" leftIcon={<Sparkles className="text-accent-ink" />}>
+            <Button asChild size="lg" leftIcon={<Sparkles className="ai-icon" />}>
               <Link to={newProject}>{t('dashboard:onboarding.ai.action')}</Link>
             </Button>
           </div>
@@ -98,7 +98,7 @@ function StepLink({ to, children }: { to: string; children: ReactNode }) {
   return (
     <Link
       to={to}
-      className="text-brand-ink inline-flex min-h-8 items-center gap-1 rounded-sm text-[13px] font-medium hover:underline"
+      className="link inline-flex min-h-8 items-center gap-1 rounded-sm text-[13px]"
     >
       {children}
       <ArrowRight aria-hidden className="size-3.5" />

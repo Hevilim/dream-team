@@ -1,5 +1,4 @@
 import { LogOut, Mail, Menu, Settings } from 'lucide-react';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { canSee, MAIN_NAV, routes } from '@/app/navigation';
@@ -11,6 +10,7 @@ import { useCurrentUser } from '@/stores/auth';
 import { useUiStore } from '@/stores/ui';
 import { LanguageButtons } from './LanguageSwitcher';
 import { THEME_OPTIONS } from './ThemeToggle';
+import { useHistoryOverlay } from './useHistoryOverlay';
 import { UserSummary, useLogoutAction } from './UserMenu';
 
 const TAB_COUNT = 4;
@@ -23,7 +23,8 @@ export function MobileNav() {
   const { t } = useTranslation();
   const user = useCurrentUser();
   const location = useLocation();
-  const [open, setOpen] = useState(false);
+  // A history entry, so the phone's Back button closes the sheet.
+  const { open, show, hide } = useHistoryOverlay('more');
   const theme = useUiStore((s) => s.theme);
   const setTheme = useUiStore((s) => s.setTheme);
   const logout = useLogoutAction();
@@ -42,7 +43,8 @@ export function MobileNav() {
   const tabClass = (active: boolean) =>
     cn(
       'relative flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[10.5px] leading-4 font-medium tracking-tight transition-colors duration-150',
-      active ? 'text-brand-ink' : 'text-muted',
+      '[&_svg]:box-content [&_svg]:rounded-full [&_svg]:px-3.5 [&_svg]:py-0.5 [&_svg]:transition-colors',
+      active ? 'text-ink [&_svg]:bg-accent [&_svg]:text-on-accent' : 'text-muted',
     );
 
   return (
@@ -65,7 +67,7 @@ export function MobileNav() {
           <li className="flex min-w-0 flex-1">
             <button
               type="button"
-              onClick={() => setOpen(true)}
+              onClick={show}
               aria-haspopup="dialog"
               aria-expanded={open}
               className={tabClass(moreActive)}
@@ -75,7 +77,7 @@ export function MobileNav() {
                 {pending > 0 && (
                   <span
                     aria-hidden
-                    className="bg-brand ring-surface absolute -top-0.5 -right-1 size-2 rounded-full ring-2"
+                    className="bg-danger-solid ring-surface absolute -top-0.5 right-1.5 size-2 rounded-full ring-2"
                   />
                 )}
               </span>
@@ -85,21 +87,21 @@ export function MobileNav() {
         </ul>
       </nav>
 
-      <Sheet open={open} onOpenChange={setOpen} side="bottom" title={t('nav:more')} hideHeader>
+      <Sheet open={open} onOpenChange={(next) => (next ? show() : hide())} side="bottom" title={t('nav:more')} hideHeader>
         <div className="pt-4 pb-2">
           <UserSummary />
         </div>
         <ul className="border-line -mx-3 mt-2 flex flex-col border-t pt-2">
           {rest.map((item) => (
             <li key={item.to}>
-              <Link to={item.to} onClick={() => setOpen(false)} className={rowClass}>
+              <Link to={item.to} replace className={rowClass}>
                 <item.icon className="text-muted size-5" />
                 {t(`nav:${item.labelKey}`)}
               </Link>
             </li>
           ))}
           <li>
-            <Link to={routes.invitations} onClick={() => setOpen(false)} className={rowClass}>
+            <Link to={routes.invitations} replace className={rowClass}>
               <Mail className="text-muted size-5" />
               <span className="flex-1">{t('nav:invitations')}</span>
               {pending > 0 && (
@@ -110,7 +112,7 @@ export function MobileNav() {
             </Link>
           </li>
           <li>
-            <Link to={routes.settings()} onClick={() => setOpen(false)} className={rowClass}>
+            <Link to={routes.settings()} replace className={rowClass}>
               <Settings className="text-muted size-5" />
               {t('nav:settings')}
             </Link>
@@ -134,10 +136,7 @@ export function MobileNav() {
         <div className="border-line -mx-3 mt-4 border-t pt-2">
           <button
             type="button"
-            onClick={() => {
-              setOpen(false);
-              logout();
-            }}
+            onClick={logout}
             className={cn(rowClass, 'text-danger-ink w-full')}
           >
             <LogOut className="size-5" />

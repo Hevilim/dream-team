@@ -76,7 +76,7 @@ export interface SegmentedProgressProps {
   className?: string;
 }
 
-/** Stacked bar: done (green) / in progress (amber) / not done (track). */
+/** Stacked bar: done (green) / in progress (blue) / not done (track). */
 export function SegmentedProgress({
   done,
   inProgress,
@@ -103,7 +103,7 @@ export function SegmentedProgress({
       )}
       {inProgress > 0 && (
         <div
-          className="bg-warning-solid h-full transition-[width] duration-300"
+          className="bg-info-solid h-full transition-[width] duration-300"
           style={{ width: `${pct(inProgress)}%` }}
         />
       )}

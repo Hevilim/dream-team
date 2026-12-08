@@ -35,6 +35,24 @@ export function useUrlFilters() {
   return { params, get, set, page, setPage };
 }
 
+/**
+ * A page past the end (`?page=9999` typed by hand, or the last row of the last page was just
+ * deleted) answers with no rows although the list is not empty: go to the real last page.
+ */
+export function usePageInRange(
+  data: { total: number; page: number; page_size: number; items: readonly unknown[] } | undefined,
+  setPage: (page: number) => void,
+) {
+  const lastPage = data ? Math.max(1, Math.ceil(data.total / data.page_size)) : null;
+  const outOfRange =
+    data !== undefined && lastPage !== null && data.items.length === 0 && data.page > lastPage;
+  useEffect(() => {
+    if (outOfRange && lastPage !== null) setPage(lastPage);
+    // `setPage` is recreated on every render; the flag alone decides.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [outOfRange, lastPage]);
+}
+
 /** Text input bound to a URL parameter with a debounce (typing does not spam the history). */
 export function useUrlSearch(key: string, set: (patch: Patch) => void, current: string) {
   const [text, setText] = useState(current);

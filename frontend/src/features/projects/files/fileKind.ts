@@ -86,11 +86,11 @@ export const KIND_TONE: Record<FileKind, string> = {
   sheet: 'bg-success-soft text-success-ink',
   slides: 'bg-warning-soft text-warning-ink',
   text: 'bg-neutral-soft text-neutral-ink',
-  code: 'bg-brand-soft text-brand-ink',
+  code: 'bg-neutral-soft text-neutral-ink',
   archive: 'bg-neutral-soft text-neutral-ink',
-  video: 'bg-accent-soft text-accent-ink',
-  audio: 'bg-accent-soft text-accent-ink',
-  design: 'bg-brand-soft text-brand-ink',
+  video: 'bg-warning-soft text-warning-ink',
+  audio: 'bg-warning-soft text-warning-ink',
+  design: 'bg-accent-soft text-accent-ink',
   other: 'bg-neutral-soft text-neutral-ink',
 };
 

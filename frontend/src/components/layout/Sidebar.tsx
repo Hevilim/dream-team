@@ -11,6 +11,7 @@ import { Tooltip } from '@/components/ui/Tooltip';
 import { cn } from '@/lib/cn';
 import { useCurrentUser } from '@/stores/auth';
 import { useUiStore } from '@/stores/ui';
+import { projectColor } from '@/lib/projectColor';
 
 const MAX_PROJECTS = 8;
 
@@ -107,7 +108,7 @@ function ProjectList({ collapsed }: { collapsed: boolean }) {
               <span
                 aria-hidden
                 className="size-2.5 shrink-0 rounded-[3px]"
-                style={{ backgroundColor: p.color }}
+                style={{ backgroundColor: projectColor(p.color) }}
               />
               {collapsed ? (
                 <span className="sr-only">{p.name}</span>

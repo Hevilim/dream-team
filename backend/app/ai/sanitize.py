@@ -14,9 +14,10 @@ DASHES = ("\u2014", "\u2013", "\u2012", "\u2015")
 _TO_HYPHEN = str.maketrans(dict.fromkeys(DASHES, "-"))
 
 NO_DASH_RULE = (
-    "Never use the em dash or the en dash character anywhere in your output. Build the "
-    "sentence so it does not need one: use a comma, a colon or two separate sentences, and a "
-    "plain hyphen (-) for number ranges and compound words."
+    "Never use the em dash or the en dash character anywhere in your output. Prefer wording "
+    "that does not need a dash (a comma, a colon or two sentences). Where the grammar really "
+    "calls for one, as is common in Russian and Kazakh, write a plain hyphen with spaces "
+    "around it ( - ) instead, and use a plain hyphen for number ranges and compound words."
 )
 
 

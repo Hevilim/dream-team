@@ -222,7 +222,7 @@ export function AssistantTab({ project }: { project: Project }) {
                       <Markdown className={cn(live && 'ai-streaming')}>{message.content}</Markdown>
                     ) : (
                       <p role="status" className="text-muted flex items-center gap-2 text-sm leading-6">
-                        <span aria-hidden className="bg-accent size-2 animate-pulse rounded-full" />
+                        <span aria-hidden className="bg-accent-ink size-2 animate-pulse rounded-full" />
                         {t('ai:assistant.thinking')}
                       </p>
                     )}
@@ -259,7 +259,7 @@ export function AssistantTab({ project }: { project: Project }) {
           <div
             className={cn(
               'border-line-strong bg-surface flex items-end gap-1.5 rounded-xl border py-1 pr-1 pl-3 shadow-xs transition-[border-color,box-shadow] duration-150',
-              'focus-within:border-brand focus-within:ring-brand/20 focus-within:ring-3',
+              'focus-within:border-brand focus-within:ring-halo focus-within:ring-3',
             )}
           >
             <textarea

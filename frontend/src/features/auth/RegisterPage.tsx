@@ -30,21 +30,24 @@ export default function RegisterPage() {
   const { errors } = form.formState;
 
   const onSubmit = form.handleSubmit((values) =>
-    signUp.mutate(
-      {
+    // AC-01: success message. <GuestOnly> redirects into the app as soon as the session is
+    // stored and unmounts this page, so per-call `mutate` callbacks would never run.
+    signUp
+      .mutateAsync({
         email: values.email,
         username: values.username,
         password: values.password,
         full_name: values.full_name || undefined,
         language: currentLanguage(),
-      },
-      {
-        // AC-01: success message; <GuestOnly> then redirects into the app.
-        onSuccess: ({ user }) =>
-          toast.success(t('auth:register.success', { name: displayName(user) })),
-        onError: (err) => applyFieldErrors(err, form.setError, { known: FIELDS }),
-      },
-    ),
+      })
+      .then(
+        ({ user }) => {
+          toast.success(t('auth:register.success', { name: displayName(user) }));
+        },
+        (err: unknown) => {
+          applyFieldErrors(err, form.setError, { known: FIELDS });
+        },
+      ),
   );
 
   // Errors that were attached to a field are not repeated above the form.
@@ -124,7 +127,7 @@ export default function RegisterPage() {
 
       <p className="text-muted mt-8 text-center text-sm">
         {t('auth:register.haveAccount')}{' '}
-        <Link to={routes.login} className="text-brand-ink rounded-sm font-medium hover:underline">
+        <Link to={routes.login} className="link rounded-sm">
           {t('auth:login.submit')}
         </Link>
       </p>

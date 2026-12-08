@@ -15,7 +15,7 @@ import { cn } from '@/lib/cn';
 
 const TRIGGER_TONE: Record<string, string> = {
   neutral: 'bg-neutral-soft text-neutral-ink',
-  warning: 'bg-warning-soft text-warning-ink',
+  info: 'bg-info-soft text-info-ink',
   success: 'bg-success-soft text-success-ink',
 };
 

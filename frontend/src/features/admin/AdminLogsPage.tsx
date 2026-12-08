@@ -19,7 +19,7 @@ import { actionLabel } from './actionLabels';
 import { AdminQueryError } from './components/AdminQueryError';
 import { entityLabel, LogDetailSheet, ResultBadge } from './components/LogDetailSheet';
 import { ActionFilter, UserFilter } from './components/LogFilters';
-import { isoDateParam, oneOf, useUrlFilters, useUrlSearch } from './urlState';
+import { isoDateParam, oneOf, usePageInRange, useUrlFilters, useUrlSearch } from './urlState';
 
 type Result = ActivityLog['result'];
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -48,6 +48,7 @@ export default function AdminLogsPage() {
     date_to: to,
   };
   const logs = useAdminLogs({ ...filters, page: url.page, page_size: DEFAULT_PAGE_SIZE });
+  usePageInRange(logs.data, url.setPage);
   const exportCsv = useExportLogs();
   const [openEntry, setOpenEntry] = useState<ActivityLog | null>(null);
 
@@ -315,7 +316,7 @@ function DateField({
     <label
       className={cn(
         controlClass,
-        'focus-within:border-brand focus-within:ring-brand/20 col-span-2 flex h-9 min-w-0 items-center gap-2 pl-3 focus-within:ring-3 min-[420px]:col-span-1 pointer-coarse:h-11',
+        'focus-within:border-brand focus-within:ring-halo col-span-2 flex h-9 min-w-0 items-center gap-2 pl-3 focus-within:ring-3 min-[420px]:col-span-1 pointer-coarse:h-11',
       )}
     >
       <span className="text-muted shrink-0 text-[13px]">{prefix}</span>

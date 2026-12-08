@@ -26,6 +26,7 @@ import { useRealtimeEvent } from '@/realtime';
 import { hasRole, useCurrentUser } from '@/stores/auth';
 import { ProjectActionsMenu } from './components/ProjectActionsMenu';
 import { locallyDeletedProjects } from './lib';
+import { projectColor } from '@/lib/projectColor';
 
 const TAB_ICONS: Record<ProjectTab, LucideIcon> = {
   overview: LayoutDashboard,
@@ -118,7 +119,7 @@ export default function ProjectLayout() {
           <span
             aria-hidden
             className="mt-1 block size-3.5 rounded-[4px]"
-            style={{ backgroundColor: project.color }}
+            style={{ backgroundColor: projectColor(project.color) }}
           />
         }
         actions={

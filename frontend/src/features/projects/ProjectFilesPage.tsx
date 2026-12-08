@@ -52,6 +52,7 @@ import { formatBytes, formatDateTime, formatRelative } from '@/lib/format';
 import { displayName } from '@/lib/user';
 import { useRealtimeEvent } from '@/realtime';
 import { useCurrentUser } from '@/stores/auth';
+import { useHistoryValue } from '@/components/layout/useHistoryOverlay';
 import { FilePreview } from './files/FilePreview';
 import { fileKind, KIND_ICON, KIND_TONE, previewMode } from './files/fileKind';
 import { useUploads, type UploadItem } from './files/useUploads';
@@ -95,7 +96,8 @@ function UploadRow({
   const ext = fileExtension(item.name);
 
   let detail: string;
-  if (item.status === 'rejected' && item.code === 'file_too_large')
+  if (item.status === 'rejected' && item.code === 'empty_file') detail = t('files:upload.empty');
+  else if (item.status === 'rejected' && item.code === 'file_too_large')
     detail = t('files:upload.tooLarge', { size: formatBytes(item.size) });
   else if (item.status === 'rejected')
     detail = ext ? t('files:upload.typeNotAllowed', { ext }) : t('files:upload.noExtension');
@@ -164,7 +166,7 @@ function AllowedTypes() {
   const { t } = useTranslation();
   return (
     <Popover>
-      <PopoverTrigger className="text-brand-ink inline-flex items-center gap-1 rounded-sm text-[13px] underline-offset-4 hover:underline">
+      <PopoverTrigger className="link inline-flex items-center gap-1 rounded-sm text-[13px]">
         <Info aria-hidden className="size-3.5" />
         {t('files:drop.allowedLink')}
       </PopoverTrigger>
@@ -193,7 +195,8 @@ export default function ProjectFilesPage() {
   const [dragging, setDragging] = useState(false);
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<SortKey>('newest');
-  const [previewId, setPreviewId] = useState<string | null>(null);
+  // A history entry: the phone's Back button closes the full-screen preview.
+  const [previewId, setPreviewId] = useHistoryValue('filePreview');
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
 
   const uploads = useUploads(project.id, (count) =>
@@ -470,7 +473,7 @@ export default function ProjectFilesPage() {
                             <button
                               type="button"
                               onClick={() => setPreviewId(file.id)}
-                              className="text-ink hover:text-brand-ink block max-w-full truncate rounded-sm text-left text-sm font-medium"
+                              className="text-ink hover:underline underline-offset-2 block max-w-full truncate rounded-sm text-left text-sm font-medium"
                             >
                               {file.filename}
                             </button>

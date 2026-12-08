@@ -17,6 +17,30 @@ export const notificationsApi = {
   markAllRead: () => api.post<void>('/notifications/read-all'),
 };
 
+/**
+ * Reading notifications is not pushed over the socket, so other tabs of the same browser are
+ * told through a BroadcastChannel and refetch (badge + list stay in sync between tabs).
+ */
+const READ_CHANNEL = 'dt.notifications.read';
+const readChannel =
+  typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(READ_CHANNEL);
+
+function announceRead(): void {
+  try {
+    readChannel?.postMessage('read');
+  } catch {
+    /* channel closed — the 60 s poll still catches up */
+  }
+}
+
+/** Refetch notifications when another tab marks them as read. Returns a cleanup function. */
+export function bindNotificationReadSync(qc: QueryClient): () => void {
+  if (!readChannel) return () => undefined;
+  const onMessage = () => void qc.invalidateQueries({ queryKey: qk.notifications.all });
+  readChannel.addEventListener('message', onMessage);
+  return () => readChannel.removeEventListener('message', onMessage);
+}
+
 /** Prepend a pushed notification and bump the unread badge (used by the realtime layer). */
 export function addNotificationToCache(qc: QueryClient, notification: Notification): void {
   let isNew = true;
@@ -76,6 +100,7 @@ export function useMarkNotificationRead() {
         }));
       }
     },
+    onSuccess: announceRead,
     onError: () => qc.invalidateQueries({ queryKey: qk.notifications.all }),
   });
 }
@@ -91,6 +116,7 @@ export function useMarkAllNotificationsRead() {
       );
       qc.setQueryData(qk.notifications.unreadCount, { count: 0 });
     },
+    onSuccess: announceRead,
     onError: () => qc.invalidateQueries({ queryKey: qk.notifications.all }),
   });
 }

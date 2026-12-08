@@ -23,12 +23,12 @@ export function initials(name: string): string {
   return (first + second).toUpperCase();
 }
 
-const AVATAR_HUES = [262, 210, 168, 140, 28, 350, 300, 190, 45, 232];
+const AVATAR_HUES = [214, 188, 160, 130, 100, 25, 8, 350, 330, 200];
 
 /** Stable avatar colours for a seed (user id or username). AA contrast for white text. */
 export function avatarColor(seed: string): string {
   let hash = 0;
   for (let i = 0; i < seed.length; i++) hash = (hash * 31 + seed.charCodeAt(i)) | 0;
-  const hue = AVATAR_HUES[Math.abs(hash) % AVATAR_HUES.length] ?? 262;
+  const hue = AVATAR_HUES[Math.abs(hash) % AVATAR_HUES.length] ?? 214;
   return `hsl(${hue} 52% 40%)`;
 }

@@ -39,7 +39,7 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
             type="button"
             onClick={() => onChange('')}
             aria-label={t('common:clear')}
-            className="text-faint hover:text-ink flex size-8 items-center justify-center rounded-sm"
+            className="text-faint hover:text-ink flex size-8 items-center justify-center rounded-sm pointer-coarse:size-10"
           >
             <X className="size-4" />
           </button>

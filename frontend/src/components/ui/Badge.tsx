@@ -13,7 +13,7 @@ const tones: Record<BadgeTone, string> = {
   warning: 'bg-warning-soft text-warning-ink',
   danger: 'bg-danger-soft text-danger-ink',
   info: 'bg-info-soft text-info-ink',
-  accent: 'bg-accent-soft text-accent-ink',
+  accent: 'bg-accent text-on-accent',
 };
 
 export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
@@ -54,7 +54,7 @@ export function Badge({
 
 export const STATUS_TONE: Record<TaskStatus, BadgeTone> = {
   not_done: 'neutral',
-  in_progress: 'warning',
+  in_progress: 'info',
   done: 'success',
 };
 const STATUS_ICON: Record<TaskStatus, ReactNode> = {
@@ -63,7 +63,7 @@ const STATUS_ICON: Record<TaskStatus, ReactNode> = {
   done: <Check strokeWidth={3} />,
 };
 
-/** Task status: not done = slate, in progress = amber, done = green. */
+/** Task status: not done = neutral, in progress = blue, done = green. */
 export function StatusBadge({
   status,
   ...rest
@@ -80,7 +80,7 @@ export function StatusBadge({
 export function StatusDot({ status, className }: { status: TaskStatus; className?: string }) {
   const color = {
     not_done: 'bg-neutral-solid',
-    in_progress: 'bg-warning-solid',
+    in_progress: 'bg-info-solid',
     done: 'bg-success-solid',
   }[status];
   return (
@@ -92,7 +92,7 @@ export function StatusDot({ status, className }: { status: TaskStatus; className
 }
 
 export const PRIORITY_TONE: Record<Priority, BadgeTone> = {
-  low: 'info',
+  low: 'neutral',
   medium: 'warning',
   high: 'danger',
 };
@@ -114,14 +114,21 @@ export function PriorityBadge({
   );
 }
 
+/** Roles stay off the accent: member = neutral, manager = outlined ink, admin = solid ink. */
 export function RoleBadge({
   role,
+  className,
   ...rest
 }: { role: Role | ScopedRole } & Omit<BadgeProps, 'tone'>) {
   const { t } = useTranslation();
-  const tone: BadgeTone = role === 'admin' ? 'accent' : role === 'manager' ? 'brand' : 'neutral';
+  const look =
+    role === 'admin'
+      ? 'bg-ink text-canvas'
+      : role === 'manager'
+        ? 'bg-surface text-ink ring-line-strong ring-1 ring-inset'
+        : undefined;
   return (
-    <Badge tone={tone} {...rest}>
+    <Badge tone="neutral" className={cn(look, className)} {...rest}>
       {t(`common:role.${role}`)}
     </Badge>
   );

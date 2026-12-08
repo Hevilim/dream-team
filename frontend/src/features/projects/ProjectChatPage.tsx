@@ -280,7 +280,7 @@ export default function ProjectChatPage() {
               <Tooltip content={aiOff ? t('chat:summary.disabled') : t('chat:summary.hint')}>
                 <Button
                   size="sm"
-                  leftIcon={<Sparkles className="text-accent-ink" />}
+                  leftIcon={<Sparkles className="ai-icon" />}
                   onClick={openSummary}
                   disabled={aiOff || messages.length === 0}
                 >

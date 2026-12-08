@@ -4,6 +4,7 @@ import { Link, useRouteError } from 'react-router-dom';
 import { routes } from '@/app/navigation';
 import { isApiError } from '@/api/client';
 import { Logo } from '@/components/brand/Logo';
+import { Marker } from '@/components/brand/Marker';
 import { Button } from '@/components/ui/Button';
 import { useDocumentTitle } from '@/lib/hooks';
 import { useAuthStore } from '@/stores/auth';
@@ -29,10 +30,12 @@ function StatusScreen({ code, title, text, actions, standalone }: StatusScreenPr
     >
       {standalone && <Logo className="mb-12" />}
       <div className="flex max-w-md flex-col items-center text-center">
-        <p className="tabular font-display text-brand-ink/25 text-6xl leading-none font-bold tracking-tight sm:text-7xl">
-          {code}
-        </p>
-        <h1 className="text-ink mt-5 text-xl font-semibold sm:text-2xl">{title}</h1>
+        {code && (
+          <p className="font-display text-ink text-6xl leading-none font-bold sm:text-7xl">
+            <Marker>{code}</Marker>
+          </p>
+        )}
+        <h1 className="text-ink mt-6 text-lg leading-7 font-semibold sm:text-xl">{title}</h1>
         <p className="text-muted mt-2 text-sm text-pretty">{text}</p>
         <div className="mt-7 flex flex-wrap justify-center gap-2">{actions}</div>
       </div>
@@ -114,10 +117,37 @@ export function ServerErrorPage({
  */
 export function QueryErrorPage({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   if (isApiError(error)) {
-    if (error.status === 404) return <NotFoundPage />;
+    // 422 on a page's main resource = a malformed id in the URL: nothing to retry, same as 404.
+    if (error.status === 404 || error.status === 422) return <NotFoundPage />;
     if (error.status === 403) return <ForbiddenPage />;
   }
   return <ServerErrorPage onRetry={onRetry} />;
+}
+
+/** A lazy route chunk could not be downloaded: the network is the problem, not the app. */
+function isChunkLoadError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : '';
+  return /dynamically imported module|module script failed|Failed to fetch|Load failed/i.test(
+    message,
+  );
+}
+
+/** Shown when a page's code could not be loaded (offline / flaky connection). */
+function OfflinePage() {
+  const { t } = useTranslation();
+  return (
+    <StatusScreen
+      standalone
+      code=""
+      title={t('errors:pages.offline.title')}
+      text={t('errors:codes.network_error')}
+      actions={
+        <Button variant="primary" onClick={() => window.location.reload()}>
+          {t('errors:pages.offline.action')}
+        </Button>
+      }
+    />
+  );
 }
 
 /** `errorElement` of the router: render errors and failed lazy chunks inside routes. */
@@ -127,6 +157,7 @@ export function RouteErrorPage() {
   const status = (error as { status?: number } | null)?.status;
   if (status === 404) return <NotFoundPage standalone />;
   if (status === 403) return <ForbiddenPage standalone />;
+  if (isChunkLoadError(error)) return <OfflinePage />;
   return <ServerErrorPage standalone />;
 }
 

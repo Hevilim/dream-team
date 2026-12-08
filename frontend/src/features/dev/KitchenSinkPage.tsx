@@ -1,8 +1,8 @@
 import { FolderKanban, Inbox, MoreHorizontal, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import type { Priority, Task, TaskStatus, UserPublic } from '@/api/types';
-import { Logo, LogoMark, StarMark } from '@/components/brand/Logo';
-import { NightSky } from '@/components/brand/NightSky';
+import { Logo, LogoMark } from '@/components/brand/Logo';
+import { Marker } from '@/components/brand/Marker';
 import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher';
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
 import {
@@ -172,13 +172,17 @@ export default function KitchenSinkPage() {
         <Row>
           <Logo />
           <LogoMark size={40} />
-          <StarMark size={32} />
-          <span className="bg-night-800 rounded-lg p-3">
-            <Logo onDark />
-          </span>
+          <LogoMark size={16} />
+          <LogoMark size={32} mono className="text-ink" />
+          <span className="sticker px-2.5 py-1 text-sm">56%</span>
         </Row>
-        <div className="relative h-28 overflow-hidden rounded-xl">
-          <NightSky className="absolute inset-0" />
+        <div className="paper-dots border-line rounded-xl border p-6">
+          <p className="font-display text-ink text-2xl leading-tight font-semibold">
+            Marker on paper: <Marker>one highlight</Marker> per heading
+          </p>
+          <p className="font-display text-ink mt-2 text-lg font-semibold">
+            Қазақша тақырып: <Marker>ә ғ қ ң ө ұ ү һ</Marker>
+          </p>
         </div>
         <Row>
           {[

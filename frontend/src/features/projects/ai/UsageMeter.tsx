@@ -38,7 +38,7 @@ export function UsageMeter({ className }: { className?: string }) {
           <div
             className={cn(
               'h-full rounded-full transition-[width] duration-300',
-              exhausted ? 'bg-warning-solid' : 'bg-accent',
+              exhausted ? 'bg-warning-solid' : 'bg-brand',
             )}
             style={{ width: `${ratio * 100}%` }}
           />

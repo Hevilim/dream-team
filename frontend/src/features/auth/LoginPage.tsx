@@ -24,15 +24,18 @@ export default function LoginPage() {
   });
   const { errors } = form.formState;
 
+  // Redirect happens in <GuestOnly> as soon as the session is stored (AC-02), which unmounts
+  // this page: per-call `mutate` callbacks would be dropped, so the promise is used instead.
   const onSubmit = form.handleSubmit((values) =>
-    login.mutate(values, {
-      // Redirect happens in <GuestOnly> as soon as the session is stored (AC-02).
-      onSuccess: ({ user }) => toast.success(t('auth:login.success', { name: displayName(user) })),
-      onError: (err) => {
+    login.mutateAsync(values).then(
+      ({ user }) => {
+        toast.success(t('auth:login.success', { name: displayName(user) }));
+      },
+      (err: unknown) => {
         applyFieldErrors(err, form.setError, { known: ['identifier', 'password'] });
         form.setFocus('password');
       },
-    }),
+    ),
   );
 
   const formError = formErrorText(login.error);
@@ -65,7 +68,7 @@ export default function LoginPage() {
           labelAction={
             <Link
               to={routes.forgotPassword}
-              className="text-brand-ink rounded-sm text-[13px] font-medium hover:underline"
+              className="link rounded-sm text-[13px]"
             >
               {t('auth:forgotLink')}
             </Link>
@@ -93,7 +96,7 @@ export default function LoginPage() {
         {t('auth:login.noAccount')}{' '}
         <Link
           to={routes.register}
-          className="text-brand-ink rounded-sm font-medium hover:underline"
+          className="link rounded-sm"
         >
           {t('auth:login.createAccount')}
         </Link>

@@ -21,6 +21,7 @@ import { useCurrentUser } from '@/stores/auth';
 import { ProjectActionsMenu } from './components/ProjectActionsMenu';
 import { ProjectFormDialog } from './components/ProjectFormDialog';
 import { canManageProject, daysLeftLabel, deadlineTone } from './lib';
+import { projectColor } from '@/lib/projectColor';
 
 const SORTS = ['deadline', 'name', 'progress', 'updated'] as const;
 type Sort = (typeof SORTS)[number];
@@ -180,7 +181,7 @@ function ProjectCard({ project }: { project: Project }) {
         <span
           aria-hidden
           className="mt-1.5 size-3 shrink-0 rounded-[4px]"
-          style={{ backgroundColor: project.color }}
+          style={{ backgroundColor: projectColor(project.color) }}
         />
         <h2 className="text-ink min-w-0 flex-1 text-[15px] leading-6 font-semibold">
           <Link

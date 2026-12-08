@@ -394,7 +394,7 @@ function Review({ project }: { project: Project }) {
               {t('ai:planner.review.totalHours', { hours: formatNumber(totalHours) })}
             </span>
           )}
-          <div className="ml-auto flex items-center gap-1">
+          <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1">
             <Button
               size="sm"
               variant="ghost"

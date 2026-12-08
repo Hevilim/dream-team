@@ -5,16 +5,16 @@ import { hasRole } from '@/stores/auth';
 
 /** Preset project colours offered by the picker (the API stores any hex). */
 export const PROJECT_COLORS = [
-  '#6366f1',
-  '#8b5cf6',
-  '#ec4899',
-  '#ef4444',
-  '#f97316',
-  '#eab308',
+  '#2f6fde',
+  '#0e9aa7',
   '#10b981',
-  '#14b8a6',
-  '#0ea5e9',
-  '#64748b',
+  '#6f8f17',
+  '#b8860b',
+  '#f97316',
+  '#ef4444',
+  '#d6457e',
+  '#8a5a3c',
+  '#6b6a63',
 ] as const;
 
 /** Project manager or global admin (contract §1 Roles). */

@@ -92,7 +92,8 @@ export function useUploads(projectId: ID, onBatchDone: (uploaded: number) => voi
       if (incoming.length === 0) return;
       const next: UploadItem[] = incoming.map((file) => {
         const id = `u${++seq}`;
-        const code = validateFile(file);
+        // The server rejects empty files (422); say so instead of a generic failure.
+        const code = file.size === 0 ? 'empty_file' : validateFile(file);
         if (code)
           return { id, name: file.name, size: file.size, status: 'rejected', progress: 0, code };
         files.current.set(id, file);

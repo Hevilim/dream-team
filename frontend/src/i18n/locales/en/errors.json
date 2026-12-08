@@ -102,6 +102,10 @@
       "text": "An unexpected error occurred. Your data is safe. Reload the page and try again.",
       "action": "Reload the page",
       "secondary": "Go to home page"
+    },
+    "offline": {
+      "title": "No connection",
+      "action": "Try again"
     }
   }
 }

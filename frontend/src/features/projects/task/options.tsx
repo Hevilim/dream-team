@@ -6,7 +6,7 @@ import { StatusDot } from '@/components/ui/Badge';
 import type { SelectOption } from '@/components/ui/Select';
 
 const PRIORITY_ICON: Record<Priority, ReactNode> = {
-  low: <ArrowDown className="text-info-ink" strokeWidth={2.5} />,
+  low: <ArrowDown className="text-neutral-ink" strokeWidth={2.5} />,
   medium: <Minus className="text-warning-ink" strokeWidth={2.5} />,
   high: <ArrowUp className="text-danger-ink" strokeWidth={2.5} />,
 };

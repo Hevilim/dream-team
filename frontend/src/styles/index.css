@@ -1,6 +1,21 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/inter/wght.css';
-@import '@fontsource-variable/onest/wght.css';
+@import '@fontsource-variable/unbounded/wght.css';
+
+/*
+ * Unbounded has no Kazakh letters except "і". These 16 glyphs (ә ғ қ ң ө ұ ү һ and capitals) are
+ * derived from Unbounded's own outlines by scripts/build-kk-font.py, so Kazakh headings stay in
+ * one typeface. `unicode-range` limits the file to exactly those letters.
+ */
+@font-face {
+  font-family: 'Unbounded KZ';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 900;
+  src: url('../assets/fonts/unbounded-kz.woff2') format('woff2-variations');
+  unicode-range:
+    U+0492-0493, U+049A-049B, U+04A2-04A3, U+04AE-04B1, U+04BA-04BB, U+04D8-04D9, U+04E8-04E9;
+}
 
 /* Dark mode is driven by <html data-theme="dark"> (see src/stores/ui.ts). */
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
@@ -12,84 +27,95 @@
 :root {
   color-scheme: light;
 
-  /* surfaces — warm neutrals */
-  --canvas: #faf9f7;
-  --surface: #ffffff;
-  --subtle: #f4f2ee;
-  --hover: #ece9e3;
-  --line: #e6e2da;
-  --line-strong: #d2cdc3;
-  --overlay: rgb(23 21 28 / 0.45);
+  /* surfaces: warm paper */
+  --canvas: #f8f6f0;
+  --surface: #fffefb;
+  --subtle: #f1eee6;
+  --hover: #e9e5da;
+  --line: #e3ded2;
+  --line-strong: #cbc4b4;
+  --overlay: rgb(22 21 15 / 0.45);
 
-  /* text */
-  --ink: #17151c;
-  --muted: #5b5766;
-  --faint: #6e6977;
+  /* text: ink */
+  --ink: #16150f;
+  --muted: #55524a;
+  --faint: #6a665c;
 
-  /* brand violet + star-yellow accent */
-  --brand: #6d3bf5;
-  --brand-hover: #5b21d6;
-  --brand-soft: #f1ecfe;
-  --brand-ink: #5b21d6;
+  /* brand = ink (primary actions are black on paper) */
+  --brand: #16150f;
+  --brand-hover: #34322a;
+  --brand-soft: #fff1a8;
+  --brand-ink: #16150f;
   --on-brand: #ffffff;
-  --accent: #ffc93c;
-  --accent-soft: #fff4d1;
-  --accent-ink: #7a5200;
 
-  /* semantic */
-  --neutral-soft: #eceef2;
-  --neutral-ink: #465061;
-  --neutral-solid: #8a93a3;
-  --warning-soft: #fdf0cf;
-  --warning-ink: #8a5300;
-  --warning-solid: #e8a013;
-  --success-soft: #dcf4e4;
-  --success-ink: #17683a;
-  --success-solid: #22a05b;
-  --danger-soft: #fde8e6;
-  --danger-ink: #b42318;
-  --danger-solid: #d92d20;
-  --danger-hover: #b42318;
-  --info-soft: #e3effd;
-  --info-ink: #1d55a8;
-  --info-solid: #3b82f6;
+  /* the one accent: highlighter yellow */
+  --accent: #ffe14d;
+  --accent-hover: #ffd61f;
+  --accent-soft: #fff1a8;
+  --accent-ink: #16150f;
+  --on-accent: #16150f;
+  --halo: rgb(255 225 77 / 0.7);
 
-  --shadow-xs: 0 1px 2px rgb(23 21 28 / 0.05);
-  --shadow-sm: 0 1px 2px rgb(23 21 28 / 0.06), 0 2px 6px rgb(23 21 28 / 0.04);
-  --shadow-md: 0 2px 4px rgb(23 21 28 / 0.05), 0 8px 24px rgb(23 21 28 / 0.08);
-  --shadow-lg: 0 4px 8px rgb(23 21 28 / 0.06), 0 20px 48px rgb(23 21 28 / 0.14);
+  /* semantic: in progress = blue, warning = orange (never confusable with the yellow accent) */
+  --neutral-soft: #ebe8e0;
+  --neutral-ink: #4c4941;
+  --neutral-solid: #8d897d;
+  --warning-soft: #fde8d2;
+  --warning-ink: #8a4108;
+  --warning-solid: #d9730f;
+  --success-soft: #dbf1e1;
+  --success-ink: #17633a;
+  --success-solid: #1f9d57;
+  --danger-soft: #fce5e2;
+  --danger-ink: #ad291d;
+  --danger-solid: #d4372a;
+  --danger-hover: #b02a1d;
+  --info-soft: #e1ebfb;
+  --info-ink: #1a4ea1;
+  --info-solid: #2f6fde;
+
+  --shadow-xs: 0 1px 2px rgb(22 21 15 / 0.05);
+  --shadow-sm: 0 1px 2px rgb(22 21 15 / 0.06), 0 2px 6px rgb(22 21 15 / 0.04);
+  --shadow-md: 0 2px 4px rgb(22 21 15 / 0.05), 0 8px 24px rgb(22 21 15 / 0.08);
+  --shadow-lg: 0 4px 8px rgb(22 21 15 / 0.06), 0 20px 48px rgb(22 21 15 / 0.14);
 }
 
 [data-theme='dark'] {
   color-scheme: dark;
 
-  --canvas: #100e17;
-  --surface: #17141f;
-  --subtle: #1e1a28;
-  --hover: #282333;
-  --line: #2c2739;
-  --line-strong: #40394f;
-  --overlay: rgb(5 4 9 / 0.66);
+  /* charcoal neutrals, no colour tint */
+  --canvas: #121211;
+  --surface: #1a1a18;
+  --subtle: #222220;
+  --hover: #2c2c29;
+  --line: #2f2f2b;
+  --line-strong: #46463f;
+  --overlay: rgb(0 0 0 / 0.66);
 
-  --ink: #f1eff6;
-  --muted: #aba6b8;
-  --faint: #8d879c;
+  --ink: #f3f1ea;
+  --muted: #aeaa9f;
+  --faint: #969287;
 
-  --brand: #7447f2;
-  --brand-hover: #8760f7;
-  --brand-soft: #261c47;
-  --brand-ink: #bba6ff;
-  --on-brand: #ffffff;
-  --accent: #ffc93c;
-  --accent-soft: #3a2e0d;
-  --accent-ink: #ffd666;
+  /* inverted: light button on charcoal */
+  --brand: #f3f1ea;
+  --brand-hover: #ffffff;
+  --brand-soft: #3a3312;
+  --brand-ink: #ffe14d;
+  --on-brand: #16150f;
 
-  --neutral-soft: #262a33;
-  --neutral-ink: #b4bccb;
-  --neutral-solid: #7d8798;
-  --warning-soft: #3a2c0c;
-  --warning-ink: #f5c35b;
-  --warning-solid: #e8a013;
+  --accent: #ffe14d;
+  --accent-hover: #ffe873;
+  --accent-soft: #3a3312;
+  --accent-ink: #ffe14d;
+  --on-accent: #16150f;
+  --halo: rgb(255 225 77 / 0.4);
+
+  --neutral-soft: #2a2a27;
+  --neutral-ink: #bfbbb0;
+  --neutral-solid: #8a867b;
+  --warning-soft: #3b230c;
+  --warning-ink: #ffb26b;
+  --warning-solid: #f08a24;
   --success-soft: #12301f;
   --success-ink: #6fd69a;
   --success-solid: #2fb46a;
@@ -98,8 +124,8 @@
   --danger-solid: #d63b2f;
   --danger-hover: #e04f43;
   --info-soft: #14263f;
-  --info-ink: #8dbcfb;
-  --info-solid: #4f8ff7;
+  --info-ink: #8fbcfa;
+  --info-solid: #4d8df5;
 
   --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.3);
   --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.35), 0 2px 6px rgb(0 0 0 / 0.25);
@@ -109,7 +135,8 @@
 
 @theme inline {
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-display: 'Onest Variable', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display:
+    'Unbounded KZ', 'Unbounded Variable', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
 
   --color-canvas: var(--canvas);
@@ -130,6 +157,9 @@
   --color-brand-ink: var(--brand-ink);
   --color-on-brand: var(--on-brand);
   --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-on-accent: var(--on-accent);
+  --color-halo: var(--halo);
   --color-accent-soft: var(--accent-soft);
   --color-accent-ink: var(--accent-ink);
 
@@ -149,14 +179,6 @@
   --color-info-soft: var(--info-soft);
   --color-info-ink: var(--info-ink);
   --color-info-solid: var(--info-solid);
-
-  /* Night-sky palette of the brand deck — landing hero and auth side panel only. */
-  --color-night-950: #12052b;
-  --color-night-900: #1c0a42;
-  --color-night-800: #2a0a5e;
-  --color-night-700: #3d0f78;
-  --color-night-600: #5b0e8c;
-  --color-star: #ffd24a;
 
   --radius-sm: 6px;
   --radius-md: 8px;
@@ -178,7 +200,6 @@
   --animate-slide-in-right: slide-in-right 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
   --animate-slide-in-left: slide-in-left 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
   --animate-shimmer: shimmer 1.6s linear infinite;
-  --animate-twinkle: twinkle 4s ease-in-out infinite;
 
   @keyframes fade-in {
     from {
@@ -230,15 +251,6 @@
       background-position: -200% 0;
     }
   }
-  @keyframes twinkle {
-    0%,
-    100% {
-      opacity: 0.25;
-    }
-    50% {
-      opacity: 1;
-    }
-  }
 }
 
 @layer base {
@@ -269,18 +281,32 @@
   h1,
   h2,
   h3 {
-    font-family: var(--font-display);
     letter-spacing: -0.015em;
     text-wrap: balance;
   }
 
-  ::selection {
-    background: color-mix(in srgb, var(--brand) 28%, transparent);
+  /*
+   * Display face (Unbounded): page titles and anything marked `font-display`. It is wide and
+   * heavy, so it always gets tight tracking, no hyphenation and balanced wrapping.
+   */
+  h1,
+  .font-display {
+    font-family: var(--font-display);
+    font-feature-settings: normal;
+    letter-spacing: -0.03em;
+    hyphens: manual;
+    overflow-wrap: break-word;
   }
 
-  /* One focus style everywhere (NFR-18). */
+  /* Selected text looks marked with the highlighter. */
+  ::selection {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+
+  /* One focus style everywhere (NFR-18): an ink ring. Inputs add the yellow halo (ring-halo). */
   :focus-visible {
-    outline: 2px solid var(--brand);
+    outline: 2px solid var(--ink);
     outline-offset: 2px;
     border-radius: 4px;
   }
@@ -337,6 +363,22 @@
   }
 }
 
+/* Grows the tappable area to 44px on touch devices without changing the layout.
+   The element must be positioned (add `relative`). */
+@utility touch-hit {
+  @media (pointer: coarse) {
+    &::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, 44px);
+      height: max(100%, 44px);
+      transform: translate(-50%, -50%);
+    }
+  }
+}
+
 @utility skeleton {
   background: linear-gradient(90deg, var(--subtle) 25%, var(--hover) 37%, var(--subtle) 63%);
   background-size: 400% 100%;
@@ -351,5 +393,69 @@
   scrollbar-width: none;
   &::-webkit-scrollbar {
     display: none;
+  }
+}
+
+/*
+ * The highlighter stroke: one marker swipe behind a key word. The shape is an SVG with slightly
+ * uneven edges (not a rectangle); it repeats per line when the phrase wraps. Text on it is always
+ * ink, in both themes. Use the <Mark> component; at most one per heading.
+ */
+@utility marker {
+  color: var(--on-accent);
+  padding: 0 0.18em;
+  margin: 0 -0.12em;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 40' preserveAspectRatio='none'%3E%3Cpath d='M3 5.6C40 2.4 92 4.8 126 2.9S180 4.4 197.6 3.2c1.6 4.6.5 9.4 1.5 14.4.7 6.3-1.2 12.6-.4 18.6-36.5 2.4-78-.8-118 1.3S24 36.6 2 38.2C.6 30.3 2.8 22 1.3 13.8Z' fill='%23FFE14D'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-size: 100% 84%;
+  background-position: 0 62%;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* Underlined ink link for running text (links are ink, not a colour). */
+@utility link {
+  color: var(--ink);
+  font-weight: 500;
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, var(--ink) 35%, transparent);
+  transition: text-decoration-color 150ms;
+  &:hover {
+    text-decoration-color: currentColor;
+  }
+}
+
+/* Dotted notebook paper. Landing hero, auth side panel and error pages only. */
+@utility paper-dots {
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--ink) 16%, transparent) 1px,
+    transparent 1.5px
+  );
+  background-size: 22px 22px;
+}
+
+/* Black "sticker" for a key number: ink chip, display face, slightly off-axis. */
+@utility sticker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--canvas);
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+/* Icon of an AI action: ink outline filled with the highlighter. */
+@utility ai-icon {
+  color: var(--ink);
+  fill: var(--accent);
+  [data-theme='dark'] & {
+    color: var(--accent);
+    fill: color-mix(in srgb, var(--accent) 30%, transparent);
   }
 }

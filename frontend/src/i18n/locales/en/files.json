@@ -40,6 +40,7 @@
     "progressLabel": "Uploading {{name}}",
     "done": "Uploaded",
     "failed": "Upload failed. Try again.",
+    "empty": "The file is empty.",
     "networkError": "Connection lost. Check your internet and try again.",
     "tooLarge": "Too large ({{size}}). The limit is 25 MB.",
     "typeNotAllowed": ".{{ext}} files can't be uploaded.",

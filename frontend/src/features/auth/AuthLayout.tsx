@@ -1,10 +1,10 @@
-import { ChartNoAxesColumn, Check, FolderOpen, SquareKanban } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { Suspense, type ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { Link, Outlet } from 'react-router-dom';
 import { routes } from '@/app/navigation';
-import { Logo, StarMark } from '@/components/brand/Logo';
-import { NightSky } from '@/components/brand/NightSky';
+import { Logo, LogoMark } from '@/components/brand/Logo';
+import { Marker } from '@/components/brand/Marker';
 import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher';
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
 import { Spinner } from '@/components/ui/Spinner';
@@ -14,9 +14,9 @@ import { useDocumentTitle } from '@/lib/hooks';
 export default function AuthLayout() {
   const { t } = useTranslation();
   const points = [
-    { icon: SquareKanban, text: t('auth:aside.points.board') },
-    { icon: ChartNoAxesColumn, text: t('auth:aside.points.progress') },
-    { icon: FolderOpen, text: t('auth:aside.points.together') },
+    t('auth:aside.points.board'),
+    t('auth:aside.points.progress'),
+    t('auth:aside.points.together'),
   ];
   return (
     <div className="bg-canvas flex min-h-dvh">
@@ -45,21 +45,25 @@ export default function AuthLayout() {
         </main>
       </div>
 
+      {/* Side panel: a page of dotted paper with the product promise as a ticked list. */}
       <aside
-        className="relative hidden w-[44%] max-w-[640px] shrink-0 overflow-hidden lg:block"
+        className="border-line bg-subtle relative hidden w-[44%] max-w-[640px] shrink-0 overflow-hidden border-l lg:block"
         aria-hidden
       >
-        <NightSky className="absolute inset-0" />
+        <div className="paper-dots absolute inset-0" />
         <div className="relative flex h-full flex-col justify-center px-12 xl:px-16">
-          <StarMark size={40} />
-          <p className="font-display mt-6 max-w-sm text-[28px] leading-9 font-semibold tracking-tight text-white">
-            {t('auth:aside.title')}
+          <LogoMark size={44} />
+          <p className="font-display text-ink mt-8 max-w-md text-[30px] leading-[1.15] font-semibold text-balance xl:text-[34px]">
+            <Trans i18nKey="auth:aside.title" components={{ hl: <Marker /> }} />
           </p>
-          <ul className="mt-8 flex max-w-sm flex-col gap-4">
-            {points.map(({ icon: Icon, text }) => (
-              <li key={text} className="flex items-start gap-3 text-[15px] leading-6 text-white/80">
-                <span className="text-star mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg bg-white/10">
-                  <Icon className="size-4" />
+          <ul className="border-ink bg-surface mt-10 max-w-md rounded-xl border-[1.5px]">
+            {points.map((text) => (
+              <li
+                key={text}
+                className="border-line text-ink flex items-start gap-3 border-t px-4 py-3.5 text-[15px] leading-6 first:border-0"
+              >
+                <span className="bg-accent text-on-accent mt-1 flex size-4 shrink-0 items-center justify-center rounded-[4px]">
+                  <Check className="size-3" strokeWidth={3} />
                 </span>
                 {text}
               </li>
@@ -76,7 +80,7 @@ export function AuthHeading({ title, subtitle }: { title: string; subtitle?: Rea
   useDocumentTitle(title);
   return (
     <div className="mb-6">
-      <h1 className="text-ink text-2xl leading-8 font-semibold">{title}</h1>
+      <h1 className="text-ink text-[22px] leading-8 font-semibold sm:text-2xl">{title}</h1>
       {subtitle && <p className="text-muted mt-1.5 text-sm text-pretty">{subtitle}</p>}
     </div>
   );
@@ -96,12 +100,13 @@ export function OrDivider() {
 
 /** Green confirmation block (email sent, password changed). */
 export function AuthSuccess({ title, children }: { title: string; children: ReactNode }) {
+  useDocumentTitle(title);
   return (
     <div>
       <span className="bg-success-soft text-success-ink flex size-11 items-center justify-center rounded-full">
         <Check className="size-5" strokeWidth={2.5} />
       </span>
-      <h1 className="text-ink mt-5 text-2xl leading-8 font-semibold">{title}</h1>
+      <h1 className="text-ink mt-5 text-[22px] leading-8 font-semibold sm:text-2xl">{title}</h1>
       <div className="text-muted mt-2 flex flex-col gap-3 text-sm text-pretty">{children}</div>
     </div>
   );

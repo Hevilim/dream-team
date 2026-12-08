@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
+import { useFocusReturn } from '@/lib/focusReturn';
 
 export interface SheetProps {
   open: boolean;
@@ -40,11 +41,14 @@ export function Sheet({
   className,
 }: SheetProps) {
   const { t } = useTranslation();
+  const focusReturn = useFocusReturn(open);
   return (
     <RD.Root open={open} onOpenChange={onOpenChange}>
       <RD.Portal>
         <RD.Overlay className="animate-fade-in bg-overlay fixed inset-0 z-50" />
         <RD.Content
+          onOpenAutoFocus={focusReturn.onOpen}
+          onCloseAutoFocus={focusReturn.onClose}
           className={cn(
             'border-line bg-surface fixed z-50 flex flex-col shadow-lg outline-none',
             sides[side],
@@ -60,7 +64,7 @@ export function Sheet({
           )}
           <div className={cn('flex items-start gap-3 px-5 pt-4 pb-3', hideHeader && 'sr-only')}>
             <div className="min-w-0 flex-1">
-              <RD.Title className="font-display text-ink text-base leading-6 font-semibold">
+              <RD.Title className="font-display text-ink text-[15px] leading-6 font-semibold">
                 {title}
               </RD.Title>
               <RD.Description

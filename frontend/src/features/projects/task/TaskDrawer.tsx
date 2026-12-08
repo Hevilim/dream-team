@@ -33,6 +33,7 @@ import { LoadingRegion, Skeleton, SkeletonText } from '@/components/ui/Skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs';
 import { Textarea } from '@/components/ui/Textarea';
 import { cn } from '@/lib/cn';
+import { useFocusReturn } from '@/lib/focusReturn';
 import { daysUntil, formatDate, formatDateTime, formatRelative, useFormat } from '@/lib/format';
 import { displayName } from '@/lib/user';
 import { useRealtimeEvent } from '@/realtime';
@@ -42,6 +43,7 @@ import { AiDraftButton, AiDraftPanel, useAiDraft } from './AiDraft';
 import { MemberPicker, UnassignedIcon } from './MemberPicker';
 import { usePriorityOptions, useStatusOptions } from './options';
 import { useSaveTask } from './useSaveTask';
+import { projectColor } from '@/lib/projectColor';
 
 export interface TaskDrawerProps {
   /** Open when set. */
@@ -73,6 +75,7 @@ export function TaskDrawer({ taskId, onClose, project, canManage, fallbackTask }
   /** A field wants the next Escape for itself (cancel the inline edit). */
   const escapeRef = useRef<(() => void) | null>(null);
   const deletingRef = useRef(false);
+  const focusReturn = useFocusReturn(Boolean(taskId));
 
   // The link points at another project's board (old notification, pasted URL) → go there.
   const foreignProject = task && task.project_id !== project.id ? task.project_id : null;
@@ -110,7 +113,10 @@ export function TaskDrawer({ taskId, onClose, project, canManage, fallbackTask }
     onClose();
   };
 
-  const notFound = isApiError(query.error) && (query.error.isNotFound || query.error.isForbidden);
+  // 422 = a malformed task id in the URL (`?task=abc`): nothing to retry, same as not found.
+  const notFound =
+    isApiError(query.error) &&
+    (query.error.isNotFound || query.error.isForbidden || query.error.status === 422);
 
   return (
     <RD.Root open={Boolean(taskId)} onOpenChange={(open) => !open && void requestClose()}>
@@ -120,7 +126,9 @@ export function TaskDrawer({ taskId, onClose, project, canManage, fallbackTask }
           aria-describedby={undefined}
           tabIndex={-1}
           // Focus the panel itself: no tooltip pops up and phones don't open a keyboard.
+          onCloseAutoFocus={focusReturn.onClose}
           onOpenAutoFocus={(e) => {
+            focusReturn.onOpen(e);
             e.preventDefault();
             (e.currentTarget as HTMLElement).focus();
           }}
@@ -330,7 +338,7 @@ function TaskDetails({
         <span
           aria-hidden
           className="size-2.5 shrink-0 rounded-[3px]"
-          style={{ backgroundColor: project.color }}
+          style={{ backgroundColor: projectColor(project.color) }}
         />
         <p className="text-muted min-w-0 flex-1 truncate text-[13px] font-medium">{project.name}</p>
         <IconButton

@@ -42,7 +42,7 @@ export function AiDraftButton({ ai, title }: { ai: AiDraftState; title: string }
       <Button
         variant="ghost"
         size="sm"
-        leftIcon={<Sparkles className="text-accent-ink" />}
+        leftIcon={<Sparkles className="ai-icon" />}
         loading={ai.isPending}
         aria-disabled={!ai.enabled || !hasTitle || undefined}
         className="-mr-2 aria-disabled:pointer-events-auto"
@@ -103,7 +103,7 @@ export function AiDraftPanel({ ai, onApply, applyLabel }: AiDraftPanelProps) {
     >
       <div className="mb-2 flex items-center justify-between gap-2">
         <h4 className="text-ink inline-flex items-center gap-1.5 text-[13px] font-semibold">
-          <Sparkles aria-hidden className="text-accent-ink size-4" />
+          <Sparkles aria-hidden className="ai-icon size-4" />
           {t('board:ai.resultTitle')}
         </h4>
         <PriorityBadge priority={draft.priority} size="sm" />

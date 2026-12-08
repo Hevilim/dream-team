@@ -7,7 +7,7 @@ import { cn } from '@/lib/cn';
 export const controlClass =
   'w-full rounded-md border border-line-strong bg-surface text-sm text-ink shadow-xs placeholder:text-faint ' +
   'transition-[border-color,box-shadow] duration-150 ' +
-  'hover:border-faint/70 focus:border-brand focus:outline-none focus:ring-3 focus:ring-brand/20 ' +
+  'hover:border-faint/70 focus:border-brand focus:outline-none focus:ring-3 focus:ring-halo ' +
   'disabled:cursor-not-allowed disabled:bg-subtle disabled:opacity-70 ' +
   'aria-invalid:border-danger-solid aria-invalid:focus:ring-danger-solid/20';
 
@@ -34,7 +34,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
         height,
         'px-3',
         leading && 'pl-9',
-        trailing && 'pr-10',
+        trailing && 'pr-10 pointer-coarse:pr-11',
         !leading && !trailing && className,
       )}
       {...rest}
@@ -71,7 +71,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, Omit<InputProps, 'type
             onClick={() => setVisible((v) => !v)}
             aria-label={visible ? t('common:hidePassword') : t('common:showPassword')}
             aria-pressed={visible}
-            className="text-faint hover:text-ink flex size-8 items-center justify-center rounded-sm"
+            className="text-faint hover:text-ink flex size-8 items-center justify-center rounded-sm pointer-coarse:size-10"
           >
             {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
           </button>

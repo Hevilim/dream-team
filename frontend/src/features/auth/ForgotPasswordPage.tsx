@@ -33,7 +33,7 @@ export default function ForgotPasswordPage() {
   const backLink = (
     <Link
       to={routes.login}
-      className="text-brand-ink inline-flex min-h-9 items-center gap-1.5 rounded-sm text-sm font-medium hover:underline"
+      className="link inline-flex min-h-9 items-center gap-1.5 rounded-sm text-sm"
     >
       <ArrowLeft className="size-4" />
       {t('auth:forgot.backToLogin')}

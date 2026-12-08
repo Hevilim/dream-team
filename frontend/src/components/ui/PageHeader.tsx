@@ -37,7 +37,7 @@ export function PageHeader({
       {back && (
         <Link
           to={back.to}
-          className="text-muted hover:text-ink mb-2 -ml-1 inline-flex min-h-6 items-center gap-0.5 rounded-sm text-[13px]"
+          className="touch-hit text-muted hover:text-ink relative mb-2 -ml-1 inline-flex min-h-6 items-center gap-0.5 rounded-sm text-[13px]"
         >
           <ChevronLeft className="size-4" />
           {back.label}
@@ -47,7 +47,7 @@ export function PageHeader({
         <div className="flex min-w-0 items-start gap-3">
           {leading && <div className="mt-1 shrink-0">{leading}</div>}
           <div className="min-w-0">
-            <h1 className="text-ink text-xl leading-7 font-semibold sm:text-[22px]">{title}</h1>
+            <h1 className="text-ink text-[17px] leading-6 font-semibold sm:text-xl sm:leading-7">{title}</h1>
             {description && (
               <p className="text-muted mt-1 max-w-2xl text-sm text-pretty">{description}</p>
             )}

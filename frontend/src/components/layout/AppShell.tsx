@@ -1,4 +1,3 @@
-import { Sparkles } from 'lucide-react';
 import { Suspense, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
@@ -33,13 +32,12 @@ function DemoBanner() {
   const navigate = useNavigate();
   const logout = useLogout();
   return (
-    <p className="border-accent/40 bg-accent-soft text-accent-ink border-b px-4 py-2 text-center text-[13px] leading-5 text-pretty">
-      <Sparkles aria-hidden className="mr-1.5 inline size-4 align-[-3px] max-sm:hidden" />
+    <p className="border-line bg-subtle text-ink border-b px-4 py-2 text-center text-[13px] leading-5 text-pretty">
       {t('common:demo.banner')}{' '}
       <button
         type="button"
         onClick={() => void logout.mutateAsync().finally(() => navigate(routes.register))}
-        className="ml-1 rounded-sm font-semibold whitespace-nowrap underline underline-offset-2"
+        className="touch-hit relative ml-1 rounded-sm font-semibold whitespace-nowrap underline underline-offset-2"
       >
         {t('common:demo.signUp')}
       </button>

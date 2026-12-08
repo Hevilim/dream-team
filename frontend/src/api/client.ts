@@ -83,6 +83,9 @@ async function parseError(res: Response): Promise<ApiError> {
 export type QueryValue = string | number | boolean | null | undefined | readonly string[];
 export type Query = Record<string, QueryValue>;
 
+/** Longest `q` the API accepts (contract: `Query(max_length=100)` on every search endpoint). */
+export const MAX_SEARCH_QUERY_LENGTH = 100;
+
 /** Absolute API URL. Skips empty values; arrays become comma-separated lists. */
 export function apiUrl(path: string, query?: object): string {
   const url = API_URL + (path.startsWith('/') ? path : `/${path}`);
@@ -92,6 +95,9 @@ export function apiUrl(path: string, query?: object): string {
     if (value === undefined || value === null || value === '') continue;
     if (Array.isArray(value)) {
       if (value.length) params.set(key, value.join(','));
+    } else if (key === 'q') {
+      // Every search parameter of the API is capped; a longer one answers 422 instead of results.
+      params.set(key, String(value).slice(0, MAX_SEARCH_QUERY_LENGTH));
     } else {
       params.set(key, String(value));
     }

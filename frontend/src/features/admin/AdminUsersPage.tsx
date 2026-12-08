@@ -50,7 +50,7 @@ import {
   EditUserDialog,
   TempPasswordDialog,
 } from './components/UserDialogs';
-import { oneOf, useUrlFilters, useUrlSearch } from './urlState';
+import { oneOf, usePageInRange, useUrlFilters, useUrlSearch } from './urlState';
 
 type ActiveFilter = 'true' | 'false';
 type RowDialog = { type: 'edit' | 'role' | 'delete'; user: User } | null;
@@ -75,6 +75,7 @@ export default function AdminUsersPage() {
     page: url.page,
     page_size: DEFAULT_PAGE_SIZE,
   });
+  usePageInRange(users.data, url.setPage);
   const update = useAdminUpdateUser();
   const remove = useAdminDeleteUser();
   const resetPassword = useAdminResetUserPassword();

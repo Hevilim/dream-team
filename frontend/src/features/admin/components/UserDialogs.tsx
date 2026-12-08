@@ -374,7 +374,7 @@ export function ChangeRoleDialog({
               className={cn(
                 'rounded-lg border px-3.5 py-3 text-left transition-colors duration-150',
                 selected
-                  ? 'border-brand bg-brand-soft/60 ring-brand/20 ring-3'
+                  ? 'border-brand bg-brand-soft/60 ring-halo ring-3'
                   : 'border-line-strong hover:bg-subtle',
               )}
             >

@@ -55,6 +55,7 @@ import { hasRole, useCurrentUser } from '@/stores/auth';
 import { DeleteTeamDialog } from './DeleteTeamDialog';
 import { InviteDialog } from './InviteDialog';
 import { TeamFormDialog } from './TeamFormDialog';
+import { projectColor } from '@/lib/projectColor';
 
 /** FR-09..11: one team — members, roles, invitations, the projects it works on. */
 export default function TeamDetailPage() {
@@ -247,7 +248,7 @@ export default function TeamDetailPage() {
                       <span
                         aria-hidden
                         className="size-2.5 shrink-0 rounded-[3px]"
-                        style={{ backgroundColor: p.color }}
+                        style={{ backgroundColor: projectColor(p.color) }}
                       />
                       <span className="text-ink min-w-0 flex-1 truncate text-sm font-medium">
                         {p.name}

@@ -1,7 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { qk } from '@/api/keys';
 import { appendMessageToCache, removeMessageFromCache } from '@/api/messages';
-import { addNotificationToCache } from '@/api/notifications';
+import { addNotificationToCache, bindNotificationReadSync } from '@/api/notifications';
 import { invalidateTaskAggregates, removeTaskFromCache, upsertTaskInCache } from '@/api/tasks';
 import type { FileItem, Project } from '@/api/types';
 import { usePresenceStore } from './presence';
@@ -13,6 +13,8 @@ import { realtime } from './socket';
  */
 export function bindRealtimeToCache(qc: QueryClient): () => void {
   const offs = [
+    bindNotificationReadSync(qc),
+
     realtime.on('message.new', ({ message }) => appendMessageToCache(qc, message)),
 
     realtime.on('message.deleted', ({ project_id, message_id }) =>

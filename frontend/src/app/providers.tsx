@@ -24,6 +24,7 @@ function SessionWatcher() {
 /** Global providers: data cache, tooltips, toasts, confirm dialog host. */
 export function AppProviders({ children }: { children: ReactNode }) {
   const theme = useUiStore((s) => s.resolvedTheme);
+  const { t } = useTranslation();
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider delayDuration={350} skipDelayDuration={200}>
@@ -37,7 +38,9 @@ export function AppProviders({ children }: { children: ReactNode }) {
           duration={4500}
           offset={16}
           mobileOffset={{ bottom: 84, left: 12, right: 12 }}
+          containerAriaLabel={t('notifications:title')}
           toastOptions={{
+            closeButtonAriaLabel: t('common:close'),
             classNames: {
               toast:
                 '!rounded-xl !border-line !bg-surface !text-ink !shadow-lg !font-sans !text-[13px]',

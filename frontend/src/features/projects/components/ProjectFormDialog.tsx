@@ -18,6 +18,7 @@ import { Textarea } from '@/components/ui/Textarea';
 import { toISODate } from '@/lib/format';
 import { PROJECT_COLORS } from '../lib';
 import { ColorPicker } from './ColorPicker';
+import { projectColor } from '@/lib/projectColor';
 
 const schema = z
   .object({
@@ -41,7 +42,7 @@ function defaults(project?: Project): Values {
       description: project.description,
       start_date: project.start_date,
       deadline: project.deadline,
-      color: project.color,
+      color: projectColor(project.color),
     };
   }
   const today = new Date();

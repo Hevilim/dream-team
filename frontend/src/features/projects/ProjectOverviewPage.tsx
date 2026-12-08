@@ -89,7 +89,7 @@ export default function ProjectOverviewPage() {
           label={t('common:status.in_progress')}
           value={progress.in_progress}
           icon={<Timer />}
-          iconClass="text-warning-ink"
+          iconClass="text-info-ink"
         />
         <Stat
           label={t('common:status.not_done')}
@@ -129,7 +129,7 @@ export default function ProjectOverviewPage() {
                       {t('projects:overview.empty.create')}
                     </Link>
                   </Button>
-                  <Button asChild leftIcon={<Sparkles className="text-accent-ink" />}>
+                  <Button asChild leftIcon={<Sparkles className="ai-icon" />}>
                     <Link to={routes.project(project.id, 'ai')}>
                       {t('projects:overview.empty.planWithAi')}
                     </Link>
@@ -386,7 +386,7 @@ function TimelineCard({
 const PRIORITY_BAR: Record<Priority, string> = {
   high: 'bg-danger-solid',
   medium: 'bg-warning-solid',
-  low: 'bg-info-solid',
+  low: 'bg-neutral-solid',
 };
 
 function PriorityCard({

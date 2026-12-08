@@ -27,7 +27,7 @@ function apply(resolved: ResolvedTheme) {
   root.dataset.theme = resolved;
   document
     .querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')
-    .forEach((m) => m.setAttribute('content', resolved === 'dark' ? '#100e17' : '#faf9f7'));
+    .forEach((m) => m.setAttribute('content', resolved === 'dark' ? '#121211' : '#f8f6f0'));
   requestAnimationFrame(() => root.style.removeProperty('transition'));
 }
 
