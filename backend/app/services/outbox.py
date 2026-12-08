@@ -8,6 +8,7 @@ are never told about changes that were rolled back, and every multi-row operatio
 import contextlib
 import logging
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -42,6 +43,9 @@ class Outbox:
     files_to_delete: list[Path] = field(default_factory=list)
     closed_sessions: list[uuid.UUID] = field(default_factory=list)
     closed_users: list[uuid.UUID] = field(default_factory=list)
+    # Plain callables run after the commit and after the events went out (e.g. to start a
+    # background task); they must not raise.
+    after_commit: list[Callable[[], None]] = field(default_factory=list)
 
 
 def get_outbox(db: AsyncSession) -> Outbox:
@@ -63,6 +67,11 @@ async def commit(db: AsyncSession) -> None:
 
     for pending in outbox.events:
         hub.send_to_users(pending.user_ids, pending.event, include_admins=pending.include_admins)
+    for callback in outbox.after_commit:
+        try:
+            callback()
+        except Exception:
+            logger.exception("An after-commit callback failed")
     for session_id in outbox.closed_sessions:
         hub.close_session(session_id)
     for user_id in outbox.closed_users:

@@ -59,6 +59,29 @@ async def emit_to_project(
     )
 
 
+async def send_to_project_now(
+    db: AsyncSession,
+    project_id: uuid.UUID,
+    event_type: str,
+    data: dict | None = None,
+    *,
+    exclude: Iterable[uuid.UUID] = (),
+) -> None:
+    """Send an ephemeral event (``typing``, ``ai.typing``) to the project audience right away.
+
+    Unlike :func:`emit_to_project` nothing waits for a commit: these events describe no stored
+    change. ``exclude`` lists users who must not get it (the one who is typing).
+    """
+    audience = await access.project_member_ids(db, project_id)
+    payload = {"project_id": project_id, **(data or {})}
+    hub.send_to_users(
+        audience,
+        {"type": event_type, "data": to_json(payload)},
+        include_admins=True,
+        exclude=exclude,
+    )
+
+
 async def broadcast_presence(db: AsyncSession, project_ids: list[uuid.UUID]) -> None:
     """Send the current list of online members to each project's audience (immediately)."""
     if not project_ids:

@@ -47,9 +47,17 @@ class RealtimeHub(ABC):
 
     @abstractmethod
     def send_to_users(
-        self, user_ids: Iterable[uuid.UUID], event: dict, *, include_admins: bool = False
+        self,
+        user_ids: Iterable[uuid.UUID],
+        event: dict,
+        *,
+        include_admins: bool = False,
+        exclude: Iterable[uuid.UUID] = (),
     ) -> None:
-        """Queue ``event`` for every connection of the given users. Never blocks, never raises."""
+        """Queue ``event`` for every connection of the given users. Never blocks, never raises.
+
+        Users listed in ``exclude`` get nothing, even when they are admins.
+        """
 
     @abstractmethod
     def send_to_all(self, event: dict) -> None:
@@ -107,7 +115,12 @@ class InMemoryHub(RealtimeHub):
         connection.queue.put_nowait(None)  # wakes the writer, which closes the socket
 
     def send_to_users(
-        self, user_ids: Iterable[uuid.UUID], event: dict, *, include_admins: bool = False
+        self,
+        user_ids: Iterable[uuid.UUID],
+        event: dict,
+        *,
+        include_admins: bool = False,
+        exclude: Iterable[uuid.UUID] = (),
     ) -> None:
         targets: set[Connection] = set()
         for user_id in set(user_ids):
@@ -115,8 +128,10 @@ class InMemoryHub(RealtimeHub):
         if include_admins:
             for connections in self._by_user.values():
                 targets.update(c for c in connections if c.is_admin)
+        excluded = set(exclude)
         for connection in targets:
-            self._enqueue(connection, event)
+            if connection.user_id not in excluded:
+                self._enqueue(connection, event)
 
     def send_to_all(self, event: dict) -> None:
         for connections in list(self._by_user.values()):
