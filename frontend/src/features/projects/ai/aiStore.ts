@@ -11,6 +11,7 @@ import {
   type Priority,
 } from '@/api';
 import { useAuthStore } from '@/stores/auth';
+import { plainDashes } from '../collab/text';
 
 /**
  * Session state of the project AI tab (client state, not server data): the assistant
@@ -90,7 +91,11 @@ useAuthStore.subscribe((state) => {
 useAiStore.setState({ ownerId: useAuthStore.getState().user?.id ?? null });
 
 const toApiError = (e: unknown) => (isApiError(e) ? e : new ApiError(0, 'unknown', String(e)));
-const bumpUsage = () => void queryClient.invalidateQueries({ queryKey: qk.ai.usage });
+const bumpUsage = () => {
+  void queryClient.invalidateQueries({ queryKey: qk.ai.usage });
+  // The server meters a streamed answer just after the stream closes: look again shortly.
+  window.setTimeout(() => void queryClient.invalidateQueries({ queryKey: qk.ai.usage }), 2000);
+};
 
 function patchAssistant(projectId: ID, change: (prev: AssistantState) => AssistantState) {
   useAiStore.setState((s) => ({
@@ -147,7 +152,7 @@ async function run(projectId: ID, history: AiChatMessage[]) {
     await streamAiChat(projectId, window, {
       signal: controller.signal,
       onDelta: (text) => {
-        buffer += text;
+        buffer += plainDashes(text);
         if (!frame) frame = requestAnimationFrame(flush);
       },
     });
@@ -223,12 +228,12 @@ export const planner = {
       const plan = await aiApi.plan(projectId, brief, controller.signal);
       patchPlanner(projectId, () => ({
         status: 'review',
-        summary: plan.summary,
+        summary: plainDashes(plan.summary),
         rows: plan.tasks.map((task) => ({
           key: `r${++rowSeq}`,
           selected: true,
-          title: task.title,
-          description: task.description,
+          title: plainDashes(task.title),
+          description: plainDashes(task.description),
           priority: task.priority,
           deadline: task.deadline ?? '',
           assignee_id: task.assignee_id,

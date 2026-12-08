@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { realtime } from '@/realtime/socket';
 import { useAuthStore } from '@/stores/auth';
 import { api } from './client';
 import { qk } from './keys';
@@ -64,6 +65,9 @@ export function useLogout() {
   return useMutation({
     mutationFn: async () => {
       const token = useAuthStore.getState().refreshToken;
+      // Close the socket first: the server ends it with 4401 once the session is revoked,
+      // which would otherwise start a pointless (failing) token refresh mid-logout.
+      realtime.disconnect();
       if (token) await authApi.logout(token).catch(() => undefined);
     },
     onSettled: () => {

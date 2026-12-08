@@ -53,7 +53,7 @@ async def get_usage(user: CurrentUser, db: DB) -> AiUsageOut:
     "/projects/{project_id}/ai/plan",
     response_model=AiPlan,
     summary="AI planner: turn a brief into tasks (manager)",
-    description="Returns 5–20 proposed tasks with deadlines inside the project dates and a "
+    description="Returns 5 to 20 proposed tasks with deadlines inside the project dates and a "
     "balanced assignment. Nothing is saved: review the plan and store it with "
     "`POST /projects/{id}/tasks/bulk`.",
     responses=_AI_RESPONSES,

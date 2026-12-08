@@ -21,6 +21,7 @@ from app.ai.client import get_client
 from app.ai.context import build_project_context, chat_lines, clean, wrap
 from app.ai.outputs import ChatSummaryOutput, PlanOutput, ReportOutput, TaskDraftOutput
 from app.ai.pricing import TokenUsage
+from app.ai.sanitize import sanitize_output, strip_dashes
 from app.ai.usage import ai_unavailable, record
 from app.core.config import settings
 from app.models import AiReport, User
@@ -100,7 +101,7 @@ async def _structured[T: BaseModel](
             "AI %s returned no usable output (stop_reason=%s)", feature, response.stop_reason
         )
         raise ai_unavailable("The AI could not produce a result for this request")
-    return parsed
+    return sanitize_output(parsed)
 
 
 def _clamp(day: date, first: date, last: date) -> date:
@@ -263,7 +264,7 @@ async def stream_chat(
             **extra,
         ) as stream:
             async for text in stream.text_stream:
-                yield sse("delta", {"text": text})
+                yield sse("delta", {"text": strip_dashes(text)})
             final = await stream.get_final_message()
         usage = TokenUsage.from_sdk(final.usage)
         served_by = getattr(final, "model", None) or model

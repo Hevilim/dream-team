@@ -1,7 +1,7 @@
 {
   "title": "Project chat",
   "logLabel": "Messages",
-  "reconnecting": "Connection lost. Reconnecting — new messages will appear when it's back.",
+  "reconnecting": "Connection lost. Reconnecting now, and new messages will appear when it's back.",
   "loadOlder": "Show earlier messages",
   "loadingOlder": "Loading earlier messages…",
   "beginning": "This is the beginning of the conversation",
@@ -48,7 +48,7 @@
     "disabled": "AI features are turned off on this server",
     "title": "Chat summary",
     "description": "Based on the latest 80 messages.",
-    "loading": "Reading the latest messages… This usually takes 5–15 seconds.",
+    "loading": "Reading the latest messages… This usually takes 5-15 seconds.",
     "regenerate": "Summarise again",
     "copy": "Copy summary",
     "copied": "Summary copied",

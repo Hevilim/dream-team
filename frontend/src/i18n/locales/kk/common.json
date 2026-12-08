@@ -93,7 +93,7 @@
   },
   "pagination": {
     "label": "Беттер",
-    "range": "{{from}}–{{to}} / {{total}}",
+    "range": "{{from}}-{{to}} / {{total}}",
     "page": "{{page}} / {{pages}}",
     "previous": "Алдыңғы бет",
     "next": "Келесі бет"

@@ -1,6 +1,6 @@
 import { Fragment, memo, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
-import { ExternalLink, safeHref } from '../collab/text';
+import { ExternalLink, plainDashes, safeHref } from '../collab/text';
 
 /**
  * Minimal, safe Markdown renderer for AI answers.
@@ -340,7 +340,7 @@ function renderBlocks(blocks: Block[], keyPrefix: string, tight = false): ReactN
 export const Markdown = memo(function Markdown({ children, className }: { children: string; className?: string }) {
   return (
     <div className={cn('text-ink text-sm leading-6 [overflow-wrap:anywhere]', className)}>
-      {renderBlocks(parseBlocks(children), 'b')}
+      {renderBlocks(parseBlocks(plainDashes(children)), 'b')}
     </div>
   );
 });

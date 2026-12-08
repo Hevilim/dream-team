@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "DreamTeam — project management for student teams",
+    "title": "DreamTeam: project management for student teams",
     "description": "A shared workspace for student group projects: a kanban board, team progress, files, chat and an AI planner. English, Russian and Kazakh."
   },
   "nav": {
@@ -13,7 +13,7 @@
     "eyebrow": "For student project teams",
     "title": "Group projects, minus the chaos",
     "subtitle": "DreamTeam keeps a team project in one place: split the work on a board, see who is doing what, and keep files and chat right next to the tasks.",
-    "demo": "Try the demo — no sign-up",
+    "demo": "Try the demo, no sign-up",
     "signup": "Create an account",
     "note": "The demo opens a ready-made workspace with sample projects. Nothing to install."
   },
@@ -44,11 +44,11 @@
     }
   },
   "features": {
-    "title": "Everything a team project needs — and nothing it doesn't",
+    "title": "Everything a team project needs, and nothing it doesn't",
     "board": {
       "label": "Board",
       "title": "Three columns, no confusion",
-      "text": "Every task has an owner, a priority and a deadline. Drag a card from “Not done” to “In progress” to “Done” — the whole team sees it move in real time.",
+      "text": "Every task has an owner, a priority and a deadline. Drag a card from “Not done” to “In progress” to “Done”, and the whole team sees it move in real time.",
       "points": {
         "a": "Managers create and assign tasks",
         "b": "Members update the status of their own tasks",
@@ -58,7 +58,7 @@
     "progress": {
       "label": "Progress",
       "title": "See who is carrying the project",
-      "text": "The dashboard shows the share of completed tasks for the whole team and for each member, so the workload is visible long before the deadline — not the night before.",
+      "text": "The dashboard shows the share of completed tasks for the whole team and for each member, so the workload is visible long before the deadline, not the night before.",
       "points": {
         "a": "Overall and per-member progress",
         "b": "Upcoming deadlines in one list",
@@ -91,7 +91,7 @@
       },
       "sampleBrief": "We need to build a mobile app for the campus library in six weeks, four people.",
       "samplePlan": "Draft plan: 12 tasks, balanced across 4 people",
-      "sampleNote": "The plan is a suggestion — your team decides."
+      "sampleNote": "The plan is a suggestion. Your team decides."
     },
     "languages": {
       "label": "Languages",

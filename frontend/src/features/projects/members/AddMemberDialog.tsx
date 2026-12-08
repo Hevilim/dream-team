@@ -157,7 +157,7 @@ export function AddMemberDialog({ open, onOpenChange, projectId, members }: AddM
         </div>
 
         {selected && (
-          <div className="border-line mt-3 flex flex-col gap-2 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="border-line mt-3 flex flex-col gap-2.5 border-t pt-4">
             <div className="min-w-0">
               <p className="text-ink text-[13px] font-medium">{t('members:add.roleLabel')}</p>
               <p className="text-muted text-xs text-pretty">
@@ -165,6 +165,7 @@ export function AddMemberDialog({ open, onOpenChange, projectId, members }: AddM
               </p>
             </div>
             <Segmented<ScopedRole>
+              className="shrink-0 [&>button]:whitespace-nowrap"
               label={t('members:add.roleLabel')}
               value={role}
               onValueChange={setRole}

@@ -126,7 +126,7 @@
     "button": "Draft with AI",
     "drafting": "Drafting…",
     "hint": "AI writes a description, suggests a priority and a checklist from the title",
-    "needsTitle": "Enter a title first — AI drafts from it",
+    "needsTitle": "Enter a title first. AI drafts from it",
     "disabled": "AI is switched off on this server",
     "resultTitle": "AI draft",
     "checklist": "Suggested checklist",

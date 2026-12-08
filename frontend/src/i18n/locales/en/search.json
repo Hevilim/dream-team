@@ -12,7 +12,7 @@
   "noResults": {
     "title": "Nothing found for “{{query}}”",
     "text": "Check the spelling or try a different word. Only projects and tasks you have access to are searched.",
-    "withFilters": "Check the spelling, or clear the task filters — they narrow the results."
+    "withFilters": "Check the spelling, or clear the task filters, which narrow the results."
   },
   "failed": "Search failed. Try again.",
   "seeAll": "All results for “{{query}}”",
@@ -25,7 +25,7 @@
   },
   "idle": {
     "title": "Search your workspace",
-    "text": "Type at least 2 characters — or pick a filter to browse tasks without a query."
+    "text": "Type at least 2 characters, or pick a filter to browse tasks without a query."
   },
   "noFiltered": {
     "title": "No tasks match these filters",

@@ -9,6 +9,8 @@
  *   en: one/other, ru: one/few/many/other, kk: one/other
  * - interpolation variables ({{name}}) must match the reference
  * - empty strings are reported
+ * - no value may contain an em dash or an en dash (interface rule: these characters are never
+ *   shown to users; rephrase the sentence, or use a plain hyphen for ranges and placeholders)
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -17,6 +19,8 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../src/i18n/locales');
 const REFERENCE = 'en';
 const PLURAL_RE = /_(zero|one|two|few|many|other)$/;
+// Em dash, en dash and their rarer relatives (figure dash, horizontal bar), as escapes.
+const DASH_RE = /[\u2012\u2013\u2014\u2015]/;
 
 const languages = fs
   .readdirSync(root)
@@ -40,7 +44,7 @@ function load(lang) {
     try {
       result[ns] = flatten(JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8')));
     } catch (e) {
-      errors.push(`${lang}/${file}: invalid JSON — ${e.message}`);
+      errors.push(`${lang}/${file}: invalid JSON: ${e.message}`);
       result[ns] = {};
     }
   }
@@ -118,6 +122,9 @@ for (const ns of refNamespaces) {
     for (const [key, value] of Object.entries(flat)) {
       if (typeof value !== 'string') errors.push(`${lang}/${ns}: "${key}" is not a string`);
       else if (!value.trim()) errors.push(`${lang}/${ns}: "${key}" is empty`);
+      else if (DASH_RE.test(value)) {
+        errors.push(`${lang}/${ns}: "${key}" contains an em or en dash; rephrase it or use "-"`);
+      }
       if (lang !== REFERENCE && typeof value === 'string') {
         const base = key.replace(PLURAL_RE, '');
         const refKey = Object.keys(data[REFERENCE][ns]).find((k) => k.replace(PLURAL_RE, '') === base);
@@ -132,10 +139,10 @@ for (const ns of refNamespaces) {
 }
 
 if (errors.length) {
-  console.error(`i18n check failed — ${errors.length} problem(s):\n`);
+  console.error(`i18n check failed: ${errors.length} problem(s):\n`);
   for (const e of errors) console.error('  ✗ ' + e);
   process.exit(1);
 }
 console.log(
-  `i18n check passed: ${languages.join(', ')} — ${refNamespaces.length} namespaces, ${keyCount} keys each.`,
+  `i18n check passed: ${languages.join(', ')}: ${refNamespaces.length} namespaces, ${keyCount} keys each.`,
 );

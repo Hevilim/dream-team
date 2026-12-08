@@ -8,7 +8,8 @@ Creates (or updates) what the platform needs to be shown:
   some overdue, chat history, files), dated relative to today so dashboards always look alive
 
 Running it again changes nothing that already exists; passwords of the seeded accounts are
-re-synchronised with the environment.
+re-synchronised with the environment. The one exception is ``repair_legacy_dashes``: texts that
+an earlier version of the seed wrote with an em dash are rewritten in place.
 """
 
 import asyncio
@@ -25,6 +26,7 @@ from app.core.database import SessionLocal, engine
 from app.core.security import hash_password, verify_password
 from app.models import (
     Message,
+    Notification,
     Project,
     ProjectFile,
     ProjectMember,
@@ -102,7 +104,7 @@ class SeedProject:
 
 TEAMS = {
     "DreamTeam": (
-        "The team behind the DreamTeam platform — BIS final exam project.",
+        "The team behind the DreamTeam platform, our BIS final exam project.",
         "aliya",
         ("daniyar", "timur", "kamila"),
     ),
@@ -122,7 +124,7 @@ DONE, DOING, TODO = TaskStatus.DONE.value, TaskStatus.IN_PROGRESS.value, TaskSta
 
 PROJECTS = (
     SeedProject(
-        name="BIS final exam — DreamTeam platform",
+        name="BIS final exam: DreamTeam platform",
         description="Collaborative project-management web platform for student teams: Kanban "
         "board, dashboards, chat, files, AI planner. Final exam project for Business "
         "Information Systems, with a live demo in front of the commission.",
@@ -276,7 +278,7 @@ PROJECTS = (
             (
                 "aliya",
                 "requirements-summary.md",
-                "# DreamTeam — requirements summary\n\n"
+                "# DreamTeam: requirements summary\n\n"
                 "- 37 functional requirements (FR-01 … FR-37)\n"
                 "- 32 non-functional requirements (NFR-01 … NFR-32)\n"
                 "- 36 user stories, 45 acceptance criteria\n\n"
@@ -430,6 +432,25 @@ PROJECTS = (
 )
 
 
+# Interface rule: no em or en dash in anything a user can see. Earlier versions of this seed
+# wrote the texts below with an em dash (escaped here so the file itself stays clean);
+# ``repair_legacy_dashes`` rewrites rows that still carry them. Maps old text to current text.
+_EM_DASH = "\u2014"
+LEGACY_TEXTS = {
+    f"The team behind the DreamTeam platform {_EM_DASH} BIS final exam project.": (
+        "The team behind the DreamTeam platform, our BIS final exam project."
+    ),
+    f"BIS final exam {_EM_DASH} DreamTeam platform": "BIS final exam: DreamTeam platform",
+    f"# DreamTeam {_EM_DASH} requirements summary": "# DreamTeam: requirements summary",
+}
+
+
+def _without_legacy_dashes(text: str) -> str:
+    for old, new in LEGACY_TEXTS.items():
+        text = text.replace(old, new)
+    return text
+
+
 async def _find_user(db: AsyncSession, *, username: str, email: str | None = None) -> User | None:
     user = await db.scalar(select(User).where(func.lower(User.username) == username.lower()))
     if user is None and email:
@@ -552,6 +573,65 @@ async def seed_teams(db: AsyncSession, users: dict[str, User]) -> dict[str, Team
     return teams
 
 
+async def repair_legacy_dashes(db: AsyncSession, users: dict[str, User]) -> int:
+    """Rewrite seeded rows created before the no-dash rule; returns how many were changed.
+
+    Only rows this seed owns are touched, and only where they still hold the exact old text:
+    team descriptions, project names (plus the copy of the name inside notifications) and the
+    seeded files of those projects. Must run before ``seed_project``, which looks projects up
+    by name. The activity log is append-only, so old records keep the old project name.
+    """
+    changed = 0
+    for name, (_description, manager, _members) in TEAMS.items():
+        team = await db.scalar(
+            select(Team).where(Team.name == name, Team.created_by_id == users[manager].id)
+        )
+        if team is not None and team.description in LEGACY_TEXTS:
+            team.description = LEGACY_TEXTS[team.description]
+            changed += 1
+
+    for spec in PROJECTS:
+        owner = users[spec.owner]
+        candidates = [spec.name, *(old for old, new in LEGACY_TEXTS.items() if new == spec.name)]
+        project = await db.scalar(
+            select(Project).where(Project.name.in_(candidates), Project.owner_id == owner.id)
+        )
+        if project is None:
+            continue
+        if project.name != spec.name:
+            logger.info("Renamed project '%s' to '%s'", project.name, spec.name)
+            project.name = spec.name
+            changed += 1
+            notifications = await db.scalars(
+                select(Notification).where(
+                    Notification.data["project_id"].astext == str(project.id)
+                )
+            )
+            for notification in notifications:
+                if notification.data.get("project_name") != spec.name:
+                    notification.data = {**notification.data, "project_name": spec.name}
+        seeded_files = {filename for _uploader, filename, _content in spec.files}
+        files = await db.scalars(select(ProjectFile).where(ProjectFile.project_id == project.id))
+        for file in files:
+            if file.filename not in seeded_files:
+                continue
+            path = storage.file_path(file.storage_name)
+            try:
+                old_text = path.read_text(encoding="utf-8")
+            except (OSError, UnicodeDecodeError):
+                continue
+            new_text = _without_legacy_dashes(old_text)
+            if new_text != old_text:
+                data = new_text.encode("utf-8")
+                path.write_bytes(data)
+                file.size = len(data)
+                changed += 1
+    await db.flush()
+    if changed:
+        logger.info("Repaired %d seeded text(s) that contained a dash", changed)
+    return changed
+
+
 async def seed_project(
     db: AsyncSession, spec: SeedProject, users: dict[str, User], teams: dict[str, Team]
 ) -> None:
@@ -669,6 +749,7 @@ async def run_seed() -> None:
         else:
             users = await seed_showcase_accounts(db, password)
             teams = await seed_teams(db, users)
+            await repair_legacy_dashes(db, users)
             for spec in PROJECTS:
                 await seed_project(db, spec, users, teams)
         await commit(db)

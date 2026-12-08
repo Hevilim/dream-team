@@ -1,7 +1,7 @@
 {
   "create": "New project",
   "list": {
-    "subtitle": "Everything you're part of — your own projects and the ones shared with your teams.",
+    "subtitle": "Everything you're part of: your own projects and the ones shared with your teams.",
     "statusFilter": "Project status",
     "active": "Active",
     "archived": "Archived",
@@ -20,7 +20,7 @@
     "clearSearch": "Clear search",
     "empty": {
       "title": "No projects yet",
-      "text": "A project keeps a team's tasks, files and chat in one place. Create the first one — it takes a minute."
+      "text": "A project keeps a team's tasks, files and chat in one place. Create the first one. It takes a minute."
     },
     "emptyArchived": {
       "title": "Nothing in the archive",
@@ -54,7 +54,7 @@
   },
   "archive": {
     "title": "Archive “{{name}}”?",
-    "text": "The project moves to the archive and disappears from the active list. Nothing is deleted — you can restore it at any time."
+    "text": "The project moves to the archive and disappears from the active list. Nothing is deleted, and you can restore it at any time."
   },
   "delete": {
     "title": "Delete “{{name}}”?",
@@ -102,7 +102,7 @@
       "daysLeft_other": "days until the deadline",
       "daysOverdue_one": "day past the deadline",
       "daysOverdue_other": "days past the deadline",
-      "dueToday": "days left — the deadline is today",
+      "dueToday": "days left, the deadline is today",
       "start": "Start",
       "deadline": "Deadline",
       "elapsed": "{{percent}} of the timeline has passed"
@@ -123,7 +123,7 @@
       "title": "Open tasks by priority",
       "subtitle_one": "{{count}} task still open",
       "subtitle_other": "{{count}} tasks still open",
-      "empty": "No open tasks — everything is done"
+      "empty": "No open tasks, everything is done"
     },
     "members": {
       "title": "Progress by member",

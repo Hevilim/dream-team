@@ -19,7 +19,7 @@
   "errors": {
     "limit": {
       "title": "Today's AI limit is used up",
-      "text": "You've reached the daily number of AI requests. The limit resets tomorrow — nothing is lost."
+      "text": "You've reached the daily number of AI requests. The limit resets tomorrow, and nothing is lost."
     },
     "unavailable": {
       "title": "The AI service didn't respond",
@@ -43,7 +43,7 @@
     "conversation": "Conversation with the assistant",
     "youAsked": "You asked:",
     "inputLabel": "Question for the assistant",
-    "placeholder": "Ask about “{{project}}”…",
+    "placeholder": "Ask about this project…",
     "send": "Ask",
     "stop": "Stop answering",
     "thinking": "Reading the project data…",
@@ -52,11 +52,11 @@
     "copyFailed": "Couldn't copy. Select the text and copy it manually.",
     "tooLong": "The question is too long. Keep it under {{max}} characters.",
     "streamingHint": "Answering… You can stop at any time.",
-    "disclaimer": "Answers come from this project's data and can still be wrong — check what matters.",
+    "disclaimer": "Answers come from this project's data and can still be wrong. Check what matters.",
     "newConversation": "New conversation",
     "empty": {
       "title": "Ask about this project",
-      "text": "The assistant reads the project's tasks, deadlines, members and recent chat, and answers in plain language. It only reads — it never changes tasks or sends messages."
+      "text": "The assistant reads the project's tasks, deadlines, members and recent chat, and answers in plain language. It only reads: it never changes tasks or sends messages."
     },
     "starters": {
       "overdue": "What is overdue, and who owns it?",
@@ -76,7 +76,7 @@
     },
     "compose": {
       "title": "Turn the assignment into a task plan",
-      "text": "Paste the brief from your teacher or describe the goal. The plan fits the project dates ({{start}} – {{end}}) and spreads the work across {{members}}.",
+      "text": "Paste the brief from your teacher or describe the goal. The plan fits the project dates ({{start}} - {{end}}) and spreads the work across {{members}}.",
       "label": "Assignment brief",
       "placeholder": "What has to be delivered, by when, and what the requirements are…",
       "hint": "The more concrete the brief, the better the plan. At least 20 characters.",
@@ -100,7 +100,7 @@
     },
     "generating": {
       "title": "Drafting the plan…",
-      "note": "This usually takes 15–40 seconds. You can open another tab — the plan will be waiting here.",
+      "note": "This usually takes 15-40 seconds. You can open another tab. The plan will be waiting here.",
       "steps": {
         "reading": "Reading the brief and the project dates.",
         "team": "Looking at the team and the tasks you already have.",
@@ -126,10 +126,10 @@
     "problems": {
       "title": "Give the task a title.",
       "titleLong": "The title can be up to 200 characters.",
-      "deadline": "The deadline must be within the project dates ({{start}} – {{end}})."
+      "deadline": "The deadline must be within the project dates ({{start}} - {{end}})."
     },
     "review": {
-      "notSavedTitle": "This is a draft — nothing is on the board yet",
+      "notSavedTitle": "This is a draft. Nothing is on the board yet",
       "notSavedText": "Edit, remove or add tasks, then confirm at the bottom. Only the selected tasks are created.",
       "summaryTitle": "How the plan is built",
       "workload": "Tasks per person",
@@ -172,7 +172,7 @@
     "print": "Print / Save as PDF",
     "generated": "The report is ready",
     "fresh": "Latest report, written {{when}}.",
-    "stale": "This report was written {{when}}. The project may have changed since — generate a new one.",
+    "stale": "This report was written {{when}}. The project may have changed since then. Generate a new one.",
     "facts": {
       "progress": "Progress",
       "tasks": "Tasks done",
@@ -198,10 +198,10 @@
     "noRisks": "No risks were found.",
     "noHighlights": "Nothing to highlight yet.",
     "noNextSteps": "No next steps were suggested.",
-    "disclaimer": "The health status is calculated from task data. The text was written by AI from the project's tasks, deadlines and chat — check important details before sharing. The numbers at the top show the project as it is now.",
+    "disclaimer": "The health status is calculated from task data. The text was written by AI from the project's tasks, deadlines and chat. Check important details before sharing. The numbers at the top show the project as it is now.",
     "generating": {
       "title": "Writing the report…",
-      "text": "The AI goes through the tasks, deadlines and workload. This usually takes 10–30 seconds."
+      "text": "The AI goes through the tasks, deadlines and workload. This usually takes 10-30 seconds."
     },
     "empty": {
       "title": "No status report yet",

@@ -37,7 +37,7 @@
     "off_track": "The deadline has passed with tasks still open, or progress is more than 30 points behind the plan.",
     "at_risk": "Progress is more than 10 points behind the plan, or at least one task is overdue.",
     "on_track": "Progress keeps up with the plan and no task is overdue.",
-    "marker": "The plan is the share of the project's timeline that has already passed — the mark on each progress bar."
+    "marker": "The plan is the share of the project's timeline that has already passed. It is the mark on each progress bar."
   },
   "reason": {
     "pastDeadline_one": "Deadline passed, {{count}} task open",

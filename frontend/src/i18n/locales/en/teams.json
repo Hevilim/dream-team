@@ -85,7 +85,7 @@
   "invite": {
     "title": "Invite to “{{team}}”",
     "text": "The person gets a notification and joins after accepting.",
-    "demoNote": "In the demo you can add only the sample teammates — they join right away. Try searching for “a”.",
+    "demoNote": "In the demo you can add only the sample teammates, and they join right away. Try searching for “a”.",
     "placeholder": "Search by name or username",
     "hint": {
       "title": "Find a person",

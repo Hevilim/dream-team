@@ -10,12 +10,16 @@ export function displayName(
 
 /** One or two uppercase initials for avatars. Works for Latin and Cyrillic names. */
 export function initials(name: string): string {
-  const parts = name
+  // First letter or digit of a word, by code point: skips punctuation ("<b>") and never
+  // splits an emoji surrogate pair.
+  const lead = (word: string) => Array.from(word).find((ch) => /[\p{L}\p{N}]/u.test(ch));
+  const letters = name
     .trim()
     .split(/[\s._-]+/)
-    .filter(Boolean);
-  const first = parts[0]?.[0] ?? '?';
-  const second = parts.length > 1 ? (parts[parts.length - 1]?.[0] ?? '') : '';
+    .map(lead)
+    .filter((ch): ch is string => Boolean(ch));
+  const first = letters[0] ?? '?';
+  const second = letters.length > 1 ? (letters[letters.length - 1] ?? '') : '';
   return (first + second).toUpperCase();
 }
 

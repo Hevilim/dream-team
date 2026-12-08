@@ -204,9 +204,9 @@ export default function KitchenSinkPage() {
       </Section>
 
       <Section title="Typography">
-        <h1 className="text-3xl font-semibold">Display heading — Әлібек ғылыми жобаны қорғады</h1>
+        <h1 className="text-3xl font-semibold">Display heading: Әлібек ғылыми жобаны қорғады</h1>
         <h2 className="text-ink text-xl font-semibold">
-          Section heading — Командный проект без неразберихи
+          Section heading: Командный проект без неразберихи
         </h2>
         <p className="text-muted max-w-prose text-sm">
           Body text in Inter. Kazakh glyphs: ә ғ қ ң ө ұ ү һ і Ә Ғ Қ Ң Ө Ұ Ү Һ І. Tabular numbers:{' '}
@@ -256,7 +256,7 @@ export default function KitchenSinkPage() {
 
       <Section title="Form controls">
         <div className="grid gap-4 sm:grid-cols-2">
-          <FormField label="Project name" name="name" hint="2–120 characters.">
+          <FormField label="Project name" name="name" hint="2-120 characters.">
             <Input placeholder="Mobile app coursework" />
           </FormField>
           <FormField label="Email" name="email" error="invalid_email">

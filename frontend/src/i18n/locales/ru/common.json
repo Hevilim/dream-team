@@ -105,7 +105,7 @@
   },
   "pagination": {
     "label": "Страницы",
-    "range": "{{from}}–{{to}} из {{total}}",
+    "range": "{{from}}-{{to}} из {{total}}",
     "page": "{{page}} / {{pages}}",
     "previous": "Предыдущая страница",
     "next": "Следующая страница"

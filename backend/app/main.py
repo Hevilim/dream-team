@@ -38,13 +38,13 @@ from app.services import jobs, storage
 DESCRIPTION = """
 Backend of **DreamTeam**, a collaborative project-management platform for student teams.
 
-* **Auth** — send `Authorization: Bearer <access_token>`. Get tokens from `POST /auth/login`
+* **Auth**: send `Authorization: Bearer <access_token>`. Get tokens from `POST /auth/login`
   (or `POST /auth/demo` for a sandbox) and renew them with `POST /auth/refresh`.
-* **Errors** — every error is `{"error": {"code", "message", "fields"?}}`; `code` is stable and
+* **Errors**: every error is `{"error": {"code", "message", "fields"?}}`; `code` is stable and
   machine-readable.
-* **Access** — a resource you may not see answers `404`; `403` means you can see it but may not
+* **Access**: a resource you may not see answers `404`; `403` means you can see it but may not
   perform the action.
-* **Live updates** — WebSocket at `/api/v1/ws?token=<access_token>`.
+* **Live updates**: WebSocket at `/api/v1/ws?token=<access_token>`.
 """
 
 TAGS = [

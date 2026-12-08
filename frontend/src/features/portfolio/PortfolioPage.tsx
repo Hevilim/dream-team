@@ -484,7 +484,7 @@ function OverdueList({ tasks }: { tasks: Task[] }) {
                     className="text-faint w-6 text-center text-xs"
                     title={t('common:unassigned')}
                   >
-                    —
+                    -
                   </span>
                 )}
                 <span className="sr-only">

@@ -35,6 +35,7 @@ import {
 import { cn } from '@/lib/cn';
 import { formatDate, formatDateTime, formatPercent, formatRelative } from '@/lib/format';
 import { AiMark } from '../collab/AiMark';
+import { plainDashes } from '../collab/text';
 import { AiError } from './AiError';
 
 const SEVERITY_TONE: Record<AiRisk['severity'], BadgeTone> = {
@@ -60,8 +61,20 @@ function Section({ icon, title, children }: { icon: ReactNode; title: string; ch
 }
 
 /** The report as a document — used on screen and, unchanged, for the print copy. */
-function ReportDocument({ report, project }: { report: AiReport; project: Project }) {
+function ReportDocument({ report: raw, project }: { report: AiReport; project: Project }) {
   const { t } = useTranslation();
+  const report: AiReport = {
+    ...raw,
+    summary: plainDashes(raw.summary),
+    risks: raw.risks.map((risk) => ({
+      ...risk,
+      title: plainDashes(risk.title),
+      reason: plainDashes(risk.reason),
+      recommendation: plainDashes(risk.recommendation),
+    })),
+    highlights: raw.highlights.map(plainDashes),
+    next_steps: raw.next_steps.map(plainDashes),
+  };
   const risks = [...report.risks].sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity]);
   const { progress } = project;
 

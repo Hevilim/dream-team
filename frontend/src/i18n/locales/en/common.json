@@ -93,7 +93,7 @@
   },
   "pagination": {
     "label": "Pagination",
-    "range": "{{from}}–{{to}} of {{total}}",
+    "range": "{{from}}-{{to}} of {{total}}",
     "page": "{{page}} / {{pages}}",
     "previous": "Previous page",
     "next": "Next page"

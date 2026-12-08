@@ -65,8 +65,16 @@ export function linkify(text: string, linkClassName?: string): ReactNode[] {
     );
     last = start + raw.length;
   }
-  if (last < text.length) out.push(<Fragment key={key++}>{text.slice(last)}</Fragment>);
+  if (last < text.length) out.push(<Fragment key={key}>{text.slice(last)}</Fragment>);
   return out;
+}
+
+/**
+ * House style: no em / en dashes in visible text. AI output is normalised with this before
+ * it is shown, copied or put into editable fields.
+ */
+export function plainDashes(text: string): string {
+  return text.replace(/[\u2012-\u2015]/g, '-');
 }
 
 /** Clipboard write that also works without the async Clipboard API (http LAN demo). */

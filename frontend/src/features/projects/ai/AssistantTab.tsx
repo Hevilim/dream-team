@@ -125,7 +125,7 @@ export function AssistantTab({ project }: { project: Project }) {
     if (!el) return;
     if (messages.length === 0) el.scrollTop = 0;
     else if (pinned.current) el.scrollTop = el.scrollHeight;
-  }, [messages, error, stopped]);
+  }, [messages, error, stopped, streaming]);
 
   useLayoutEffect(() => {
     const el = inputRef.current;
@@ -275,7 +275,7 @@ export function AssistantTab({ project }: { project: Project }) {
                 submit();
               }}
               placeholder={
-                disabled ? t('ai:usage.disabled') : t('ai:assistant.placeholder', { project: project.name })
+                disabled ? t('ai:usage.disabled') : t('ai:assistant.placeholder')
               }
               aria-label={t('ai:assistant.inputLabel')}
               aria-invalid={tooLong || undefined}

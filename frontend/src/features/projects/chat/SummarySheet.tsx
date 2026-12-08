@@ -5,7 +5,7 @@ import { isApiError, type AiChatSummary } from '@/api';
 import { Alert, Button, EmptyState, Sheet, SkeletonText, toast } from '@/components/ui';
 import { useIsDesktop } from '@/lib/hooks';
 import { AiMark } from '../collab/AiMark';
-import { copyText } from '../collab/text';
+import { copyText, plainDashes } from '../collab/text';
 
 export interface SummarySheetProps {
   open: boolean;
@@ -42,13 +42,19 @@ function Section({
 export function SummarySheet({
   open,
   onOpenChange,
-  summary,
+  summary: raw,
   isPending,
   error,
   onGenerate,
 }: SummarySheetProps) {
   const { t } = useTranslation();
   const isDesktop = useIsDesktop();
+  // AI text follows the house style too: no em / en dashes.
+  const summary = raw && {
+    summary: plainDashes(raw.summary),
+    action_items: raw.action_items.map(plainDashes),
+    decisions: raw.decisions.map(plainDashes),
+  };
   const [copied, setCopied] = useState(false);
 
   const isEmpty =

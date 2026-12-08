@@ -21,7 +21,7 @@
     "task_overdue": "Задача просрочена: <b>{{task}}</b>",
     "team_invitation": "Вас приглашают в команду <b>{{team}}</b>",
     "invitation_accepted": "<b>{{actor}}</b> теперь в команде <b>{{team}}</b>",
-    "invitation_rejected": "<b>{{actor}}</b> не присоединится к команде <b>{{team}}</b> — приглашение отклонено",
+    "invitation_rejected": "<b>{{actor}}</b> не присоединится к команде <b>{{team}}</b>: приглашение отклонено",
     "project_added": "Вас добавили в проект <b>{{project}}</b>",
     "team_removed": "Вас исключили из команды <b>{{team}}</b>"
   },

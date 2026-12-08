@@ -1,6 +1,6 @@
 {
   "title": "Members",
-  "subtitleManager": "Everyone who can open this project — added directly or through an assigned team.",
+  "subtitleManager": "Everyone who can open this project, added directly or through an assigned team.",
   "subtitleReadOnly": "Everyone who can open this project. Only project managers can change this list.",
   "searchPlaceholder": "Search members",
   "noResults": "No members match “{{query}}”",
@@ -34,7 +34,7 @@
     "results": "Search results",
     "hintTitle": "Who are you looking for?",
     "hint": "Type at least 2 characters of a name or username.",
-    "hintDemo": "In the demo you can add the sample teammates — try “Aigerim” or “Nurlan”.",
+    "hintDemo": "In the demo you can add the sample teammates. Try “Aigerim” or “Nurlan”.",
     "noResults": "No one found for “{{query}}”",
     "noResultsText": "Check the spelling. The person needs a DreamTeam account first.",
     "alreadyMember": "Already a member",
@@ -54,7 +54,7 @@
   "remove": {
     "action": "Remove from project",
     "title": "Remove {{name}} from the project?",
-    "text": "They lose access to the board, files and chat — unless they are also in an assigned team.",
+    "text": "They lose access to the board, files and chat, unless they are also in an assigned team.",
     "tasks_one": "Their {{count}} open task in this project becomes unassigned.",
     "tasks_other": "Their {{count}} open tasks in this project become unassigned.",
     "noTasks": "They have no open tasks in this project.",
@@ -64,7 +64,7 @@
   "leave": {
     "action": "Leave project",
     "title": "Leave this project?",
-    "text": "You lose access to the board, files and chat — unless you are also in an assigned team. A manager can add you back.",
+    "text": "You lose access to the board, files and chat, unless you are also in an assigned team. A manager can add you back.",
     "confirm": "Leave",
     "done": "You left “{{project}}”",
     "tasks_one": "Your {{count}} open task in this project becomes unassigned.",

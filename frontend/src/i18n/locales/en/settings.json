@@ -26,7 +26,7 @@
     "phoneInvalid": "Use digits, spaces, brackets and dashes, for example +7 700 000 00 00.",
     "title": "Personal details",
     "text": "Your name, username and bio are visible to other people in DreamTeam.",
-    "usernameHint": "3–30 characters: letters, digits, dots and underscores.",
+    "usernameHint": "3-30 characters: letters, digits, dots and underscores.",
     "demoEmail": "The email of a demo account can't be changed.",
     "phoneHint": "Stored encrypted and not shown to other users.",
     "bioHint": "A couple of lines about you: group, role, interests.",
@@ -48,7 +48,7 @@
     "changed": "Password changed. Other devices were logged out.",
     "demo": {
       "title": "Not available in the demo",
-      "text": "Demo accounts have no password — you entered with one click. Create a regular account to set a password."
+      "text": "Demo accounts have no password: you entered with one click. Create a regular account to set a password."
     },
     "rules": {
       "title": "Password requirements",

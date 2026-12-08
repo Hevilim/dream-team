@@ -256,7 +256,7 @@ function RowEditor({
           value={row.estimate}
           onChange={(e) => update({ estimate: e.target.value.replace(/[^\d.,]/g, '').slice(0, 5) })}
           inputMode="decimal"
-          placeholder="—"
+          placeholder="-"
           aria-label={t('ai:planner.columns.estimate')}
           className="tabular"
         />

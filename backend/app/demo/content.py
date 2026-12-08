@@ -120,15 +120,15 @@ TEXTS: dict[str, dict] = {
                 "for a coffee shop on campus and propose prices and a menu.",
             ),
             "app": (
-                "Campus Navigator — mobile app prototype",
-                "Project for the “Human–Computer Interaction” course. We are building a "
+                "Campus Navigator: mobile app prototype",
+                "Project for the “Human-Computer Interaction” course. We are building a "
                 "prototype of an app that helps first-year students find their classrooms.",
             ),
         },
         "tasks": {
             "m_survey": (
                 "Design the customer survey",
-                "Prepare 10–12 questions about students' coffee habits and move them "
+                "Prepare 10-12 questions about students' coffee habits and move them "
                 "to Google Forms.",
             ),
             "m_competitors": (
@@ -142,7 +142,7 @@ TEXTS: dict[str, dict] = {
             ),
             "m_data": (
                 "Clean the survey data and build charts",
-                "Clean up the answers and prepare 4–5 charts for the report.",
+                "Clean up the answers and prepare 4-5 charts for the report.",
             ),
             "m_swot": (
                 "Write the SWOT analysis",
@@ -191,7 +191,7 @@ TEXTS: dict[str, dict] = {
             "m_msg1": "Hi everyone! The survey is ready, I put the questions in Files. "
             "We already have 42 responses.",
             "m_msg2": "Finished the competitor comparison. All three sell a cappuccino for "
-            "900–1300 tenge, so we can be cheaper.",
+            "900 to 1300 tenge, so we can be cheaper.",
             "m_msg3": "Started cleaning the data, the charts will be ready by Friday. "
             "We still need more answers from first-year students.",
             "m_msg4": "The SWOT analysis is running a bit late, I'll finish it over the weekend.",
@@ -205,7 +205,7 @@ TEXTS: dict[str, dict] = {
         "files": {
             "survey": (
                 "survey-questions.md",
-                "# Coffee on campus — survey questions\n\n"
+                "# Coffee on campus: survey questions\n\n"
                 "1. How often do you buy coffee during the week?\n"
                 "2. Where do you usually buy it?\n"
                 "3. How much do you pay for one cup on average?\n"
@@ -230,7 +230,7 @@ TEXTS: dict[str, dict] = {
                 "кофейню в кампусе, и предлагаем цены и меню.",
             ),
             "app": (
-                "Campus Navigator — прототип мобильного приложения",
+                "Campus Navigator: прототип мобильного приложения",
                 "Проект по дисциплине «Человеко-компьютерное взаимодействие». Делаем прототип "
                 "приложения, которое помогает первокурсникам быстро находить аудитории.",
             ),
@@ -238,7 +238,7 @@ TEXTS: dict[str, dict] = {
         "tasks": {
             "m_survey": (
                 "Составить анкету для опроса",
-                "Подготовить 10–12 вопросов о кофейных привычках студентов и перенести их "
+                "Подготовить 10-12 вопросов о кофейных привычках студентов и перенести их "
                 "в Google Forms.",
             ),
             "m_competitors": (
@@ -252,7 +252,7 @@ TEXTS: dict[str, dict] = {
             ),
             "m_data": (
                 "Обработать данные опроса и построить графики",
-                "Очистить ответы и подготовить 4–5 графиков для отчёта.",
+                "Очистить ответы и подготовить 4-5 графиков для отчёта.",
             ),
             "m_swot": (
                 "Написать SWOT-анализ",
@@ -304,7 +304,7 @@ TEXTS: dict[str, dict] = {
             "от первокурсников.",
             "m_msg4": "SWOT-анализ немного задерживается, доделаю на выходных.",
             "m_msg5": "Набросаю вариант по ценам, как только Мадина пришлёт графики.",
-            "a_msg1": "Сводка требований готова: главная проблема — найти аудитории "
+            "a_msg1": "Сводка требований готова. Труднее всего первокурсникам найти аудитории "
             "в новом корпусе.",
             "a_msg2": "Данные карты по корпусам A и B готовы, остался C. Закончу сегодня.",
             "a_msg3": "Нашёл пятерых добровольцев для юзабилити-теста на следующей неделе.",
@@ -313,7 +313,7 @@ TEXTS: dict[str, dict] = {
         "files": {
             "survey": (
                 "anketa-voprosy.md",
-                "# Кофе в кампусе — вопросы анкеты\n\n"
+                "# Кофе в кампусе: вопросы анкеты\n\n"
                 "1. Как часто вы покупаете кофе в течение недели?\n"
                 "2. Где вы обычно его покупаете?\n"
                 "3. Сколько в среднем вы платите за одну чашку?\n"
@@ -338,7 +338,7 @@ TEXTS: dict[str, dict] = {
                 "бар-жоғын анықтап, баға мен мәзір ұсынамыз.",
             ),
             "app": (
-                "Campus Navigator — мобильді қосымшаның прототипі",
+                "Campus Navigator: мобильді қосымшаның прототипі",
                 "«Адам мен компьютердің өзара әрекеттесуі» пәні бойынша жоба. Бірінші курс "
                 "студенттеріне аудиторияларды тез табуға көмектесетін қосымшаның прототипін "
                 "жасаймыз.",
@@ -347,7 +347,7 @@ TEXTS: dict[str, dict] = {
         "tasks": {
             "m_survey": (
                 "Сауалнама сұрақтарын құрастыру",
-                "Студенттердің кофе ішу әдеттері туралы 10–12 сұрақ дайындап, "
+                "Студенттердің кофе ішу әдеттері туралы 10-12 сұрақ дайындап, "
                 "Google Forms-қа енгізу.",
             ),
             "m_competitors": (
@@ -361,7 +361,7 @@ TEXTS: dict[str, dict] = {
             ),
             "m_data": (
                 "Сауалнама деректерін өңдеп, диаграммалар құру",
-                "Жауаптарды тазалап, есепке арналған 4–5 диаграмма дайындау.",
+                "Жауаптарды тазалап, есепке арналған 4-5 диаграмма дайындау.",
             ),
             "m_swot": (
                 "SWOT-талдау жазу",
@@ -411,14 +411,14 @@ TEXTS: dict[str, dict] = {
         "messages": {
             "m_msg1": "Барлығына сәлем! Сауалнама дайын, сұрақтарын «Файлдар» бөліміне салдым. "
             "Қазірдің өзінде 42 жауап бар.",
-            "m_msg2": "Бәсекелестерді салыстыруды аяқтадым. Үшеуінде де капучино 900–1300 теңге "
+            "m_msg2": "Бәсекелестерді салыстыруды аяқтадым. Үшеуінде де капучино 900-1300 теңге "
             "тұрады, сондықтан біз арзанырақ ұсына аламыз.",
             "m_msg3": "Деректерді тазалауды бастадым, диаграммалар жұмаға дейін дайын болады. "
             "Бірінші курс студенттерінен тағы жауап керек.",
             "m_msg4": "SWOT-талдау сәл кешігіп жатыр, демалыс күндері бітіремін.",
             "m_msg5": "Мадина диаграммаларды жіберген бойда баға бойынша нұсқа дайындаймын.",
-            "a_msg1": "Талаптардың қысқаша жиынтығы дайын: ең үлкен мәселе — жаңа корпустағы "
-            "аудиторияларды табу.",
+            "a_msg1": "Талаптардың қысқаша жиынтығы дайын. Ең қиыны жаңа корпустағы "
+            "аудиторияларды табу екен.",
             "a_msg2": "A және B корпустары бойынша карта деректері дайын, тек C қалды. "
             "Бүгін бітіремін.",
             "a_msg3": "Келесі аптадағы юзабилити-тестке бес ерікті таптым.",
@@ -427,7 +427,7 @@ TEXTS: dict[str, dict] = {
         "files": {
             "survey": (
                 "saualnama-suraqtary.md",
-                "# Кампустағы кофе — сауалнама сұрақтары\n\n"
+                "# Кампустағы кофе: сауалнама сұрақтары\n\n"
                 "1. Апта ішінде кофені қаншалықты жиі сатып аласыз?\n"
                 "2. Әдетте оны қайдан сатып аласыз?\n"
                 "3. Бір кесе кофеге орта есеппен қанша төлейсіз?\n"
