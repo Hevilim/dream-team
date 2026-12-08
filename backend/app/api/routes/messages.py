@@ -12,7 +12,7 @@ from app.models import Message
 from app.models.base import utcnow
 from app.realtime import events
 from app.schemas.content import MessageIn, MessageOut
-from app.services import activity
+from app.services import achievements, activity, messages
 from app.services.outbox import commit
 
 router = APIRouter(tags=["Messages"])
@@ -31,7 +31,7 @@ async def list_messages(
     db: DB,
     before: uuid.UUID | None = None,
     limit: int = Query(50, ge=1, le=100),
-) -> list[Message]:
+) -> list[MessageOut]:
     project_id = project_access.project.id
     statement = select(Message).where(Message.project_id == project_id)
     if before is not None:
@@ -43,7 +43,7 @@ async def list_messages(
     newest_first = await db.scalars(
         statement.order_by(Message.created_at.desc(), Message.id.desc()).limit(limit)
     )
-    return list(newest_first)[::-1]
+    return await messages.to_message_outs(db, list(newest_first)[::-1], project_access.user)
 
 
 @router.post(
@@ -54,7 +54,7 @@ async def list_messages(
     description="The body is encrypted at rest and pushed to project members over WebSocket.",
     responses=PROTECTED,
 )
-async def send_message(payload: MessageIn, project_access: ProjectView, db: DB) -> Message:
+async def send_message(payload: MessageIn, project_access: ProjectView, db: DB) -> MessageOut:
     message = Message(
         id=uuid.uuid4(),
         project_id=project_access.project.id,
@@ -65,11 +65,11 @@ async def send_message(payload: MessageIn, project_access: ProjectView, db: DB) 
     db.add(message)
     await db.flush()
     await db.refresh(message)
-    await events.emit_to_project(
-        db, message.project_id, "message.new", {"message": MessageOut.model_validate(message)}
-    )
+    await messages.emit_message(db, message)
+    await achievements.on_message_sent(db, message.sender_id)
+    result = await messages.to_message_out(db, message, project_access.user)
     await commit(db)
-    return message
+    return result
 
 
 @router.delete(

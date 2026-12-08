@@ -6,12 +6,20 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import conflict, not_found
-from app.models import Project, ProjectTeam, Team, TeamInvitation, TeamMember, User
+from app.models import (
+    Project,
+    ProjectMember,
+    ProjectTeam,
+    Team,
+    TeamInvitation,
+    TeamMember,
+    User,
+)
 from app.models.base import utcnow
 from app.models.enums import InvitationStatus, MemberRole
 from app.realtime import events
 from app.schemas.teams import ProjectRef, TeamDetailOut, TeamMemberOut, TeamOut
-from app.services import access, activity, projects
+from app.services import access, activity, feed, messages, projects
 from app.services.notifications import notify
 
 
@@ -172,4 +180,18 @@ async def accept_invitation(db: AsyncSession, invitation: TeamInvitation) -> lis
         entity_type="team",
         entity_id=team.id,
     )
-    return await announce_membership_change(db, team.id)
+    project_ids = await announce_membership_change(db, team.id)
+    joined = feed.public_user(invitee)
+    already_direct = set(
+        await db.scalars(
+            select(ProjectMember.project_id).where(
+                ProjectMember.user_id == invitee.id, ProjectMember.project_id.in_(project_ids)
+            )
+        )
+    )
+    for project_id in project_ids:
+        if project_id in already_direct:  # was a member before joining the team
+            continue
+        feed.add(db, project_id, invitee, "member_joined", {"user": joined})
+        await messages.post_system_message(db, project_id, "member_joined", user=joined)
+    return project_ids

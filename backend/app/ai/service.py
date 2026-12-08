@@ -23,10 +23,12 @@ from app.ai.outputs import ChatSummaryOutput, PlanOutput, ReportOutput, TaskDraf
 from app.ai.pricing import TokenUsage
 from app.ai.usage import ai_unavailable, record
 from app.core.config import settings
+from app.core.database import SessionLocal
 from app.models import AiReport, User
 from app.schemas.ai import AiPlan, AiPlanTask, ChatMessageIn, ChatSummary, TaskDraft
-from app.services import projects
+from app.services import achievements, projects
 from app.services.access import ProjectAccess
+from app.services.outbox import commit
 
 logger = logging.getLogger("dreamteam.ai")
 
@@ -103,6 +105,51 @@ async def _structured[T: BaseModel](
     return parsed
 
 
+async def generate_text(
+    *,
+    user: User,
+    project_id: uuid.UUID | None,
+    feature: str,
+    model: str,
+    system: str | list[dict],
+    messages: list[dict],
+    max_tokens: int,
+    effort: str | None = "low",
+) -> str:
+    """One non-streaming request that returns plain text; raises 503 ``ai_unavailable`` if not.
+
+    For short free-form answers (chat replies, rewrites). ``system`` may be a list of blocks so
+    a large stable part (a project snapshot) can carry ``cache_control``.
+    """
+    client = get_client()
+    use_beta, extra = _request_options(model)
+    api = client.beta.messages if use_beta else client.messages
+    if effort:
+        extra["output_config"] = {"effort": effort}
+    try:
+        response = await api.create(
+            model=model, max_tokens=max_tokens, system=system, messages=messages, **extra
+        )
+    except _UPSTREAM_ERRORS as exc:
+        logger.warning("AI %s failed: %s: %s", feature, type(exc).__name__, exc)
+        raise ai_unavailable() from exc
+
+    await record(
+        user,
+        project_id,
+        feature,
+        getattr(response, "model", None) or model,
+        TokenUsage.from_sdk(response.usage),
+    )
+    text = "".join(
+        block.text for block in response.content if getattr(block, "type", None) == "text"
+    ).strip()
+    if response.stop_reason == "refusal" or not text:
+        logger.warning("AI %s returned no text (stop_reason=%s)", feature, response.stop_reason)
+        raise ai_unavailable("The AI could not produce a result for this request")
+    return text
+
+
 def _clamp(day: date, first: date, last: date) -> date:
     return min(max(day, first), last)
 
@@ -144,6 +191,9 @@ async def generate_plan(db: AsyncSession, project_access: ProjectAccess, brief: 
         )
         for task in output.tasks[:MAX_PLAN_TASKS]
     ]
+    async with SessionLocal() as session:  # own transaction: the plan itself stores nothing
+        await achievements.on_planner_used(session, user.id)
+        await commit(session)
     return AiPlan(summary=output.summary, tasks=tasks)
 
 

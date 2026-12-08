@@ -58,6 +58,7 @@ async def test_file_upload_list_download(client, setup, upload_dir):
         "content_type",
         "uploader",
         "created_at",
+        "task_id",  # v2
     }
     assert (file["filename"], file["size"], file["content_type"]) == (
         "Отчёт v1.pdf",
@@ -174,10 +175,20 @@ async def test_messages_are_encrypted_ordered_and_paginated(client, setup):
         )
         assert response.status_code == 201
         sent.append(response.json())
-    assert set(sent[0]) == {"id", "project_id", "sender", "body", "created_at"}
+    assert set(sent[0]) >= {"id", "project_id", "sender", "body", "created_at"}
+    assert set(sent[0]) - {"id", "project_id", "sender", "body", "created_at"} == {
+        "reply_to",
+        "reactions",
+        "attachments",
+        "mentions",
+        "edited_at",
+        "is_pinned",
+        "kind",
+        "poll",
+    }  # v2 additions
     assert sent[1]["sender"]["id"] == member.id
 
-    stored = await execute("SELECT body FROM messages")
+    stored = await execute("SELECT body FROM messages WHERE kind = 'user'")
     assert len(stored) == 7 and not any("message number" in row.body for row in stored)
 
     page = (
@@ -197,9 +208,11 @@ async def test_messages_are_encrypted_ordered_and_paginated(client, setup):
             f"{API}/projects/{pid}/messages?limit=3&before={older[0]['id']}", headers=member.headers
         )
     ).json()
-    assert [m["body"] for m in oldest] == ["message number 0"]
+    # v2: the chat starts with system messages ("project created", "member joined")
+    assert [m["kind"] for m in oldest] == ["system", "system", "user"]
+    assert oldest[-1]["body"] == "message number 0"
     everything = (await client.get(f"{API}/projects/{pid}/messages", headers=member.headers)).json()
-    assert [m["id"] for m in everything] == [m["id"] for m in sent]
+    assert [m["id"] for m in everything if m["kind"] == "user"] == [m["id"] for m in sent]
 
 
 async def test_message_validation_and_delete_rules(client, setup):
@@ -227,7 +240,9 @@ async def test_message_validation_and_delete_rules(client, setup):
     assert (
         await client.delete(f"{API}/messages/{by_third['id']}", headers=owner.headers)
     ).status_code == 204
-    remaining = (await client.get(url, headers=owner.headers)).json()
+    remaining = [
+        m for m in (await client.get(url, headers=owner.headers)).json() if m["kind"] == "user"
+    ]
     assert len(remaining) == 1
 
 

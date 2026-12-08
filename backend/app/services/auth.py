@@ -16,7 +16,8 @@ from app.models.base import utcnow
 from app.models.enums import LogResult
 from app.schemas.auth import AuthResponse
 from app.schemas.users import UserOut
-from app.services import activity
+from app.services import activity, users
+from app.services.bot import BOT_USERNAME
 from app.services.outbox import commit, get_outbox
 
 
@@ -46,6 +47,13 @@ async def ensure_unique_identity(
     if username is not None:
         checks.append(
             ("username", "username_taken", "Username is already taken", User.username, username)
+        )
+    if username is not None and username.lower() == BOT_USERNAME:
+        raise AppError(
+            409,
+            "username_taken",
+            "Username is already taken",
+            fields={"username": "username_taken"},
         )
     for field, code, message, column, value in checks:
         query = select(User.id).where(func.lower(column) == value.lower())
@@ -115,6 +123,7 @@ async def start_session(db: AsyncSession, user: User) -> AuthResponse:
     user.last_login_at = now
     await db.flush()
     refresh_token = await _issue_refresh_token(db, session)
+    await users.attach_onboarding(db, [user])
     return _auth_response(user, session, refresh_token)
 
 
@@ -162,6 +171,7 @@ async def refresh_session(db: AsyncSession, raw_token: str) -> AuthResponse:
     session.expires_at = now + timedelta(days=settings.refresh_token_days)
     refresh_token = await _issue_refresh_token(db, session)
     await commit(db)
+    await users.attach_onboarding(db, [user])
     return _auth_response(user, session, refresh_token)
 
 

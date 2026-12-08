@@ -19,7 +19,19 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.core.errors import AppError, forbidden, not_found
 from app.core.security import TokenExpiredError, TokenInvalidError, decode_access_token
-from app.models import Message, ProjectFile, Session, Task, User
+from app.models import (
+    Label,
+    Meeting,
+    Message,
+    Note,
+    Poll,
+    ProjectFile,
+    Session,
+    Subtask,
+    Task,
+    TaskComment,
+    User,
+)
 from app.models.base import utcnow
 from app.models.enums import Role
 from app.services import access, activity
@@ -190,6 +202,83 @@ async def get_message_access(
 
 
 MessageView = Annotated[tuple[Message, ProjectAccess], Depends(get_message_access)]
+
+
+async def _load_in_project(db: AsyncSession, user: User, model, object_id: uuid.UUID, name: str):
+    """An object with a ``project_id`` plus the caller's access to that project, or 404."""
+    found = await db.get(model, object_id)
+    if found is None:
+        raise not_found(f"{name} not found")
+    project_access = await access.get_project_access(db, user, found.project_id)
+    if project_access is None:
+        raise not_found(f"{name} not found")
+    return found, project_access
+
+
+async def _load_in_task(db: AsyncSession, user: User, model, object_id: uuid.UUID, name: str):
+    """A child of a task (subtask, comment) with its task and the caller's project access."""
+    found = await db.get(model, object_id)
+    task = await db.get(Task, found.task_id) if found is not None else None
+    if task is None:
+        raise not_found(f"{name} not found")
+    project_access = await access.get_project_access(db, user, task.project_id)
+    if project_access is None:
+        raise not_found(f"{name} not found")
+    return found, task, project_access
+
+
+async def get_label_access(
+    label_id: uuid.UUID, user: CurrentUser, db: DB
+) -> tuple[Label, ProjectAccess]:
+    return await _load_in_project(db, user, Label, label_id, "Label")
+
+
+LabelView = Annotated[tuple[Label, ProjectAccess], Depends(get_label_access)]
+
+
+async def get_subtask_access(
+    subtask_id: uuid.UUID, user: CurrentUser, db: DB
+) -> tuple[Subtask, Task, ProjectAccess]:
+    return await _load_in_task(db, user, Subtask, subtask_id, "Subtask")
+
+
+SubtaskView = Annotated[tuple[Subtask, Task, ProjectAccess], Depends(get_subtask_access)]
+
+
+async def get_comment_access(
+    comment_id: uuid.UUID, user: CurrentUser, db: DB
+) -> tuple[TaskComment, Task, ProjectAccess]:
+    return await _load_in_task(db, user, TaskComment, comment_id, "Comment")
+
+
+CommentView = Annotated[tuple[TaskComment, Task, ProjectAccess], Depends(get_comment_access)]
+
+
+async def get_note_access(
+    note_id: uuid.UUID, user: CurrentUser, db: DB
+) -> tuple[Note, ProjectAccess]:
+    return await _load_in_project(db, user, Note, note_id, "Note")
+
+
+NoteView = Annotated[tuple[Note, ProjectAccess], Depends(get_note_access)]
+
+
+async def get_poll_access(
+    poll_id: uuid.UUID, user: CurrentUser, db: DB
+) -> tuple[Poll, ProjectAccess]:
+    return await _load_in_project(db, user, Poll, poll_id, "Poll")
+
+
+PollView = Annotated[tuple[Poll, ProjectAccess], Depends(get_poll_access)]
+
+
+async def get_meeting_access(
+    meeting_id: uuid.UUID, user: CurrentUser, db: DB
+) -> tuple[Meeting, ProjectAccess]:
+    return await _load_in_project(db, user, Meeting, meeting_id, "Meeting")
+
+
+MeetingView = Annotated[tuple[Meeting, ProjectAccess], Depends(get_meeting_access)]
 
 
 def demo_restricted(message: str = "This action is not available in the demo sandbox") -> AppError:

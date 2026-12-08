@@ -16,7 +16,7 @@ async def test_health(client):
     response = await client.get(f"{API}/health")
     assert response.status_code == 200
     body = response.json()
-    assert body["status"] == "ok" and body["version"] == "1.0.0" and body["time"].endswith("Z")
+    assert body["status"] == "ok" and body["version"] == "2.0.0" and body["time"].endswith("Z")
 
 
 async def test_openapi_documents_the_api(client):

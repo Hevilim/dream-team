@@ -12,7 +12,7 @@ from app.core.uploads import MULTIPART_FILE_BODY, read_upload
 from app.models import ProjectFile
 from app.realtime import events
 from app.schemas.content import FileOut
-from app.services import activity, storage
+from app.services import activity, feed, storage
 from app.services.outbox import commit, get_outbox
 
 router = APIRouter(tags=["Files"])
@@ -74,6 +74,7 @@ async def upload_file(request: Request, project_access: ProjectView, db: DB) -> 
             entity_type="file",
             entity_id=file.id,
         )
+        feed.add(db, project.id, user, "file_uploaded", {"file_id": file.id, "filename": filename})
         await events.emit_to_project(
             db, project.id, "file.created", {"file": FileOut.model_validate(file)}
         )

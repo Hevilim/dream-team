@@ -57,5 +57,28 @@ class Health(StrEnum):
     OFF_TRACK = "off_track"
 
 
+class MessageKind(StrEnum):
+    USER = "user"
+    AI = "ai"
+    SYSTEM = "system"
+
+
+class ProposalStatus(StrEnum):
+    PENDING = "pending"
+    APPLIED = "applied"
+    DISMISSED = "dismissed"
+
+
+class MeetingAnswer(StrEnum):
+    YES = "yes"
+    MAYBE = "maybe"
+    NO = "no"
+
+
+class AnnouncementLevel(StrEnum):
+    INFO = "info"
+    WARNING = "warning"
+
+
 def values(enum: type[StrEnum]) -> tuple[str, ...]:
     return tuple(member.value for member in enum)

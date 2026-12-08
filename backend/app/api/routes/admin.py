@@ -20,6 +20,7 @@ from app.models import (
     ActivityLog,
     AiUsage,
     Message,
+    Note,
     PasswordResetToken,
     Project,
     ProjectFile,
@@ -30,7 +31,7 @@ from app.models import (
     User,
 )
 from app.models.base import utcnow
-from app.models.enums import LogResult, MemberRole, ProjectStatus, Role, TaskStatus
+from app.models.enums import LogResult, MemberRole, MessageKind, ProjectStatus, Role, TaskStatus
 from app.schemas.admin import (
     ActivityLogOut,
     ActivityStats,
@@ -51,6 +52,7 @@ from app.schemas.common import Page, RoleLiteral
 from app.schemas.projects import DayCount, ProjectOut
 from app.schemas.users import UserOut, UserPublic
 from app.services import activity, auth, demo, mailer, projects, storage
+from app.services import users as users_service
 from app.services.outbox import commit, get_outbox
 from app.services.text_search import contains
 
@@ -124,7 +126,7 @@ async def get_stats(db: DB) -> AdminStats:
     now = utcnow()
     day_ago = now - timedelta(hours=24)
     today_start = datetime.combine(now.date(), time.min, tzinfo=UTC)
-    real_user = User.is_sample.is_(False)
+    real_user = User.is_sample.is_(False) & User.is_bot.is_(False)
 
     total_users, active_users, new_users = (
         await db.execute(
@@ -188,7 +190,14 @@ async def get_stats(db: DB) -> AdminStats:
             in_progress=task_counts.get(TaskStatus.IN_PROGRESS.value, 0),
             not_done=task_counts.get(TaskStatus.NOT_DONE.value, 0),
         ),
-        messages=CountStat(total=await db.scalar(select(func.count()).select_from(Message)) or 0),
+        messages=CountStat(
+            total=await db.scalar(
+                select(func.count())
+                .select_from(Message)
+                .where(Message.kind != MessageKind.SYSTEM.value)
+            )
+            or 0
+        ),
         files=FileStats(total=file_count, bytes=int(file_bytes)),
         activity=ActivityStats(
             events_24h=events_24h,
@@ -209,7 +218,8 @@ async def get_stats(db: DB) -> AdminStats:
 
 async def _get_user(db: AsyncSession, user_id: uuid.UUID) -> User:
     user = await db.get(User, user_id)
-    if user is None or user.is_sample:  # sample teammates are fixtures, not manageable accounts
+    # Sample teammates and the assistant bot are fixtures, not manageable accounts.
+    if user is None or user.is_sample or user.is_bot:
         raise not_found("User not found")
     return user
 
@@ -222,7 +232,7 @@ async def list_users(
     role: RoleLiteral | None = None,
     is_active: bool | None = None,
 ) -> Page[UserOut]:
-    statement = select(User).where(User.is_sample.is_(False))
+    statement = select(User).where(User.is_sample.is_(False), User.is_bot.is_(False))
     if q.strip():
         statement = statement.where(contains(q.strip(), User.username, User.email, User.full_name))
     if role:
@@ -230,6 +240,7 @@ async def list_users(
     if is_active is not None:
         statement = statement.where(User.is_active.is_(is_active))
     items, total = await paging.paginate(db, statement.order_by(User.created_at.desc(), User.id))
+    await users_service.attach_onboarding(db, items)
     return Page(items=items, total=total, page=paging.page, page_size=paging.page_size)
 
 
@@ -258,6 +269,7 @@ async def create_user(payload: AdminUserCreateIn, admin: AdminUser, db: DB) -> U
         entity_id=user.id,
     )
     await commit(db)
+    await users_service.attach_onboarding(db, [user])
     return user
 
 
@@ -316,6 +328,7 @@ async def update_user(
             "admin.user_updated", f"Account '{user.username}' updated: {', '.join(profile_changes)}"
         )
     await commit(db)
+    await users_service.attach_onboarding(db, [user])
     return user
 
 
@@ -395,6 +408,10 @@ async def delete_user(user_id: uuid.UUID, admin: AdminUser, db: DB) -> Response:
             update(ProjectFile)
             .where(ProjectFile.uploader_id == user.id)
             .values(uploader_id=admin.id)
+        )
+        await db.execute(update(Note).where(Note.author_id == user.id).values(author_id=admin.id))
+        await db.execute(
+            update(Note).where(Note.updated_by_id == user.id).values(updated_by_id=admin.id)
         )
         await _hand_over_teams(db, user)
         outbox = get_outbox(db)

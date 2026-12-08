@@ -8,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Message, Project, Task
-from app.models.enums import TaskStatus
+from app.models.enums import MessageKind, TaskStatus
 from app.schemas.projects import Progress
 from app.services import projects
 from app.services.tasks import STATUS_ORDER
@@ -44,7 +44,7 @@ async def chat_lines(db: AsyncSession, project: Project, limit: int) -> list[str
     """The last ``limit`` chat messages, oldest first, as ``Name: text`` lines."""
     newest_first = await db.scalars(
         select(Message)
-        .where(Message.project_id == project.id)
+        .where(Message.project_id == project.id, Message.kind != MessageKind.SYSTEM.value)
         .order_by(Message.created_at.desc(), Message.id.desc())
         .limit(limit)
     )

@@ -6,12 +6,12 @@ from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import forbidden, invalid_field
-from app.models import Task
+from app.models import Task, TaskEvent, User
 from app.models.base import utcnow
 from app.models.enums import TaskStatus
 from app.realtime import events
 from app.schemas.tasks import TaskCreateIn, TaskOut, TaskUpdateIn
-from app.services import access, activity
+from app.services import access, achievements, activity, feed, messages
 from app.services.access import ProjectAccess
 from app.services.notifications import notify, task_data
 
@@ -20,6 +20,31 @@ STATUS_ORDER = case(
     (Task.status == TaskStatus.IN_PROGRESS.value, 1),
     else_=2,
 )
+
+
+def record_event(
+    db: AsyncSession,
+    task_id: uuid.UUID,
+    actor: User | None,
+    event_type: str,
+    data: dict | None = None,
+) -> None:
+    """Append an entry to a task's history (``GET /tasks/{id}/events``)."""
+    db.add(
+        TaskEvent(
+            id=uuid.uuid4(),
+            task_id=task_id,
+            actor_id=actor.id if actor else None,
+            type=event_type,
+            data=events.to_json(data or {}),
+            created_at=utcnow(),
+        )
+    )
+
+
+def _history_value(value):
+    """JSON form of a field value stored in a history entry."""
+    return value.isoformat() if hasattr(value, "isoformat") else value
 
 
 async def reload_tasks(db: AsyncSession, task_ids: list[uuid.UUID]) -> list[Task]:
@@ -84,6 +109,10 @@ async def create_tasks(
     audience = await access.project_member_ids(db, project.id)
     for task in tasks:
         notify(db, [task.assignee_id], "task_assigned", task_data(task, project), actor=actor)
+        record_event(db, task.id, actor, "created")
+        feed.add(
+            db, project.id, actor, "task_created", {"task_id": task.id, "task_title": task.title}
+        )
         activity.log(
             db,
             "task.created",
@@ -115,14 +144,25 @@ async def _after_change(
     changes: list[str],
     previous_assignee_id: uuid.UUID | None,
     old_status: str,
+    before: dict | None = None,
 ) -> Task:
-    """Reload the task, then send the notifications, audit records and live event for an edit."""
+    """Reload the task, then send the notifications, audit records and live event for an edit.
+
+    ``before`` holds the previous values of the changed fields (for the task history).
+    """
     project, actor = project_access.project, project_access.user
     await db.flush()
     (task,) = await reload_tasks(db, [task.id])
     data = task_data(task, project)
     status_changed = "status" in changes
     reassigned = "assignee_id" in changes
+    await _record_history(
+        db,
+        project_access,
+        task,
+        changes,
+        {"status": old_status, "assignee_id": previous_assignee_id, **(before or {})},
+    )
 
     if reassigned:
         notify(db, [task.assignee_id], "task_assigned", data, actor=actor)
@@ -165,6 +205,62 @@ async def _after_change(
     return task
 
 
+_HISTORY_EVENTS = {
+    "priority": "priority_changed",
+    "deadline": "deadline_changed",
+    "start_date": "start_date_changed",
+    "estimate_hours": "estimate_changed",
+}
+
+
+async def _record_history(
+    db: AsyncSession, project_access: ProjectAccess, task: Task, changes: list[str], before: dict
+) -> None:
+    """Task history, project feed and chat line for an edit of ``changes``."""
+    project, actor = project_access.project, project_access.user
+    brief = {"task_id": task.id, "task_title": task.title}
+    for name in changes:
+        if name == "status":
+            record_event(
+                db, task.id, actor, "status_changed", {"from": before["status"], "to": task.status}
+            )
+            if task.status == TaskStatus.DONE:
+                feed.add(db, project.id, actor, "task_done", brief)
+                await messages.post_system_message(
+                    db, project.id, "task_done", user=feed.public_user(actor), **brief
+                )
+                await achievements.on_task_done(db, task.assignee_id)
+        elif name == "assignee_id":
+            previous = await db.get(User, before["assignee_id"]) if before["assignee_id"] else None
+            record_event(
+                db,
+                task.id,
+                actor,
+                "assigned",
+                {"from": feed.public_user(previous), "to": feed.public_user(task.assignee)},
+            )
+            feed.add(
+                db,
+                project.id,
+                actor,
+                "task_assigned",
+                {**brief, "assignee": feed.public_user(task.assignee)},
+            )
+        elif name in ("title", "description"):
+            record_event(db, task.id, actor, f"{name}_changed")
+        elif name in _HISTORY_EVENTS:
+            record_event(
+                db,
+                task.id,
+                actor,
+                _HISTORY_EVENTS[name],
+                {
+                    "from": _history_value(before.get(name)),
+                    "to": _history_value(getattr(task, name)),
+                },
+            )
+
+
 async def _ensure_can_change_status(project_access: ProjectAccess, task: Task) -> None:
     if not project_access.is_manager and task.assignee_id != project_access.user.id:
         await activity.deny(
@@ -190,6 +286,7 @@ async def update_task(
             task.id,
         )
         raise forbidden("Only a project manager can edit task details")
+    fields.pop("label_ids", None)  # labels are applied separately (see set_task_labels)
     for required in ("title", "description", "priority", "status"):
         if required in fields and fields[required] is None:
             raise invalid_field(required, "required")
@@ -198,6 +295,7 @@ async def update_task(
     changes = [name for name, value in fields.items() if getattr(task, name) != value]
     if not changes:
         return task
+    before = {name: getattr(task, name) for name in changes}
     if "assignee_id" in changes and fields["assignee_id"] is not None:
         await _ensure_assignable(db, task.project_id, {fields["assignee_id"]})
 
@@ -219,6 +317,7 @@ async def update_task(
         changes=changes,
         previous_assignee_id=previous_assignee_id,
         old_status=old_status,
+        before=before,
     )
 
 
@@ -273,6 +372,7 @@ async def move_task(
 async def delete_task(db: AsyncSession, project_access: ProjectAccess, task: Task) -> None:
     project, actor = project_access.project, project_access.user
     await db.delete(task)
+    feed.add(db, project.id, actor, "task_deleted", {"task_title": task.title})
     activity.log(
         db,
         "task.deleted",

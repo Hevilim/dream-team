@@ -25,6 +25,7 @@ class ProjectIn(RequestModel):
     start_date: date
     deadline: date
     color: Color | None = None
+    template_key: str | None = Field(default=None, max_length=40)
 
     @field_validator("deadline")
     @classmethod
@@ -83,6 +84,9 @@ class ProjectOut(ApiModel):
     progress: Progress
     created_at: datetime
     updated_at: datetime
+    # v2 (both are relative to the caller)
+    unread_messages: int = 0
+    is_starred: bool = False
 
 
 class ProjectMemberOut(ApiModel):

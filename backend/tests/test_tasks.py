@@ -64,6 +64,14 @@ async def test_create_task_shape_and_defaults(client, setup):
         "created_at",
         "updated_at",
         "completed_at",
+        # v2 additions
+        "labels",
+        "subtasks_total",
+        "subtasks_done",
+        "comments_count",
+        "attachments_count",
+        "start_date",
+        "estimate_hours",
     }
     assert task["project_id"] == project["id"] and task["project_name"] == project["name"]
     assert (task["status"], task["priority"], task["deadline"]) == ("not_done", "high", day(3))

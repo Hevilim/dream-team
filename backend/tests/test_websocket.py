@@ -176,7 +176,8 @@ def test_task_events_and_notification_push(http):
         assert task_updated["data"]["task"]["status"] == "done"
         (notification,) = of_type(owner_events, "notification.new")
         assert notification["data"]["notification"]["type"] == "task_status_changed"
-        assert [e["type"] for e in drain(member_socket)] == ["task.updated"]
+        # v2 also posts a "task done" system message into the project chat
+        assert [e["type"] for e in drain(member_socket)] == ["message.new", "task.updated"]
 
         http.delete(f"{API}/tasks/{task['id']}", headers=owner["headers"])
         assert drain(member_socket) == [

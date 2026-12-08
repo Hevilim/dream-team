@@ -1,10 +1,8 @@
 """AI endpoints with a fake Anthropic SDK: no network, no tokens spent."""
 
 import json
-from contextlib import asynccontextmanager
 from datetime import date, timedelta
 from decimal import Decimal
-from types import SimpleNamespace
 
 import anthropic
 import httpx2
@@ -24,70 +22,8 @@ from app.ai.pricing import TokenUsage, cost_usd
 from app.core.config import settings
 from app.models import AiUsage
 from tests import utils
+from tests.fakes import fake_usage
 from tests.utils import API
-
-
-def fake_usage(input_tokens=1000, output_tokens=200, cache_read=0, cache_write=0):
-    return SimpleNamespace(
-        input_tokens=input_tokens,
-        output_tokens=output_tokens,
-        cache_read_input_tokens=cache_read,
-        cache_creation_input_tokens=cache_write,
-    )
-
-
-class FakeMessages:
-    """Stands in for ``client.messages`` / ``client.beta.messages``."""
-
-    def __init__(self) -> None:
-        self.calls: list[dict] = []
-        self.outputs: dict[type, object] = {}
-        self.error: Exception | None = None
-        self.stop_reason = "end_turn"
-        self.chunks = ["Two tasks ", "are overdue."]
-        self.usage = fake_usage()
-
-    async def parse(self, **kwargs):
-        self.calls.append(kwargs)
-        if self.error:
-            raise self.error
-        return SimpleNamespace(
-            parsed_output=self.outputs.get(kwargs["output_format"]),
-            usage=self.usage,
-            stop_reason=self.stop_reason,
-            model=kwargs["model"],
-        )
-
-    def stream(self, **kwargs):
-        self.calls.append(kwargs)
-        fake = self
-
-        async def text_stream():
-            if fake.error:
-                raise fake.error
-            for chunk in fake.chunks:
-                yield chunk
-
-        async def get_final_message():
-            return SimpleNamespace(
-                usage=fake.usage, stop_reason=fake.stop_reason, model=kwargs["model"]
-            )
-
-        @asynccontextmanager
-        async def manager():
-            yield SimpleNamespace(text_stream=text_stream(), get_final_message=get_final_message)
-
-        return manager()
-
-
-@pytest.fixture
-def ai(monkeypatch) -> FakeMessages:
-    """Enable AI and route every SDK call to a fake."""
-    fake = FakeMessages()
-    client = SimpleNamespace(messages=fake, beta=SimpleNamespace(messages=fake))
-    monkeypatch.setattr(settings, "anthropic_api_key", "test-key")
-    monkeypatch.setattr(service, "get_client", lambda: client)
-    return fake
 
 
 def connection_error() -> anthropic.APIConnectionError:

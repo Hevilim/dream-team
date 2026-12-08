@@ -31,7 +31,7 @@ from app.schemas.projects import (
 )
 from app.schemas.teams import MemberRoleIn, TeamOut
 from app.schemas.users import UserPublic
-from app.services import access, activity, projects, storage, teams
+from app.services import access, activity, feed, messages, projects, storage, teams
 from app.services.notifications import notify
 from app.services.outbox import commit, get_outbox
 
@@ -84,6 +84,10 @@ async def create_project(payload: ProjectIn, user: CurrentUser, db: DB) -> Proje
         user=user,
         entity_type="project",
         entity_id=project.id,
+    )
+    feed.add(db, project.id, user, "project_created", {"project_name": project.name})
+    await messages.post_system_message(
+        db, project.id, "project_created", user=feed.public_user(user)
     )
     result = await projects.to_project_out(db, user, project)
     await commit(db)
@@ -241,6 +245,8 @@ async def add_member(
         entity_type="project",
         entity_id=project.id,
     )
+    feed.add(db, project.id, actor, "member_joined", {"user": feed.public_user(user)})
+    await messages.post_system_message(db, project.id, "member_joined", user=feed.public_user(user))
     await events.emit_to_project(db, project.id, "project.updated", {})
     await commit(db)
     await events.broadcast_presence(db, [project.id])
@@ -304,9 +310,13 @@ async def remove_member(user_id: uuid.UUID, project_access: ProjectView, db: DB)
 
     audience = await access.project_member_ids(db, project.id)
     username = membership.user.username
+    removed = feed.public_user(membership.user)
     await db.delete(membership)
     await db.flush()
     await projects.unassign_tasks_without_access(db, [project.id])
+    if not await access.is_project_member(db, project.id, user_id):  # no access via a team left
+        feed.add(db, project.id, actor, "member_left", {"user": removed})
+        await messages.post_system_message(db, project.id, "member_left", user=removed)
     activity.log(
         db,
         "project.member_removed",
